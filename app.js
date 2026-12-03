@@ -2,7 +2,7 @@ const APP_KEY='bowt_fleet_config_v1', SESSION_KEY='bowt_fleet_session_v1';
 const $=(s,r=document)=>r.querySelector(s);
 const $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const config=()=>JSON.parse(localStorage.getItem(APP_KEY)||'{}');
+const DEFAULT_CONFIG={url:'https://ljhxfajcgrsdnzvxtdfk.supabase.co',key:'sb_publishable_pMuBtz1qvN_ZCPLvAwHm3g_r79NfDAa'};\nconst config=()=>({...DEFAULT_CONFIG,...JSON.parse(localStorage.getItem(APP_KEY)||'{}')});
 const session=()=>JSON.parse(sessionStorage.getItem(SESSION_KEY)||'null');
 const saveSession=s=>sessionStorage.setItem(SESSION_KEY,JSON.stringify(s));
 const clearSession=()=>sessionStorage.removeItem(SESSION_KEY);
@@ -31,7 +31,7 @@ async function renderDashboard(){const masters=await loadMaster();$('#app').inne
 <div class="field"><label>Pickup City</label><input name="pickup_city" placeholder="Ahmedabad"></div>
 <div class="field"><label>Customer Name *</label><input name="customer_name" required placeholder="Customer full name"></div>
 <div class="field"><label>Customer Mobile *</label><input name="customer_mobile" type="tel" required placeholder="10 digit mobile"></div>
-<div class="field full" id="vendorFields"><div class="grid"><div class="field"><label>Vendor Name *</label><input name="vendor_name" id="vendorName" placeholder="Vendor name"></div><div class="field"><label>Vendor Mobile *</label><input name="vendor_mobile" id="vendorMobile" type="tel" placeholder="Vendor mobile"></div></div></div>
+<div class="field full conditional" id="vendorFields"><div class="grid"><div class="field"><label>Vendor Name *</label><input name="vendor_name" id="vendorName" placeholder="Vendor name"></div><div class="field"><label>Vendor Mobile *</label><input name="vendor_mobile" id="vendorMobile" type="tel" placeholder="Vendor mobile"></div></div></div>
 <div class="field full conditional" id="ownVehicleFields"><label>Own Vehicle *</label><select name="vehicle_id" id="vehicleId"><option value="">Select vehicle</option>${masters.vehicles.map(v=>`<option value="${v.id}">${esc(v.vehicle_name)} · ${esc(v.vehicle_number)} · ${esc(v.vehicle_type)}</option>`).join('')}</select><div class="hint">${masters.vehicles.length?'તમારી vehicle list માંથી પસંદ કરો.':'હજુ Own Vehicle master માં ઉમેરેલી નથી. Vehicles master ઉમેર્યા પછી અહીં દેખાશે.'}</div></div>
 <div class="field full conditional" id="marketVehicleFields"><label>Market / Supplier Vehicle Details</label><input name="market_vehicle_details" placeholder="Supplier name, car type / number"></div>
 <div class="field"><label>Driver (Optional)</label><select name="assigned_driver_id" id="driverId"><option value="">Not assigned yet</option>${masters.drivers.map(d=>`<option value="${d.user_id}">${esc(d.full_name)} · ${esc(d.mobile||'')}</option>`).join('')}</select></div>
@@ -56,7 +56,7 @@ $('#refreshBtn').onclick=()=>renderDashboard().catch(showError);$('#logoutBtn').
 $('#bookingForm').onsubmit=submitBooking;
 await loadRecent()}
 function showError(e){showAlert(e.message||String(e))}
-async function loadRecent(){const rows=await request('/rest/v1/bookings?select=id,booking_code,service_type,customer_name,pickup_at,status&order=created_at.desc&limit=12');const today=new Date().toLocaleDateString('en-CA');$('#todayCount').textContent=rows.filter(r=>new Date(r.created_at||r.pickup_at).toLocaleDateString('en-CA')===today).length;$('#totalCount').textContent=rows.length;$('#recentList').innerHTML=rows.length?rows.map(r=>`<div class="recentrow"><div><b>${esc(r.booking_code||'New Booking')}</b><div class="muted">${esc(r.customer_name)} · ${esc(r.service_type.replaceAll('_',' '))}</div></div><span class="pill">${esc(r.status)}</span></div>`).join(''):'હજુ કોઈ booking નથી.'}
+async function loadRecent(){const rows=await request('/rest/v1/bookings?select=id,booking_code,service_type,customer_name,pickup_at,status,created_at&order=created_at.desc&limit=12');const today=new Date().toLocaleDateString('en-CA');$('#todayCount').textContent=rows.filter(r=>new Date(r.created_at||r.pickup_at).toLocaleDateString('en-CA')===today).length;$('#totalCount').textContent=rows.length+'+';$('#recentList').innerHTML=rows.length?rows.map(r=>`<div class="recentrow"><div><b>${esc(r.booking_code||'New Booking')}</b><div class="muted">${esc(r.customer_name)} · ${esc(r.service_type.replaceAll('_',' '))}</div></div><span class="pill">${esc(r.status)}</span></div>`).join(''):'હજુ કોઈ booking નથી.'}
 async function submitBooking(e){e.preventDefault();hideAlert();const form=e.currentTarget,fd=new FormData(form),btn=$('#submitBtn');btn.disabled=true;btn.textContent='Saving...';try{
 const type=fd.get('service_type'),source=fd.get('booking_source'),vehicleSource=fd.get('vehicle_source'),mode=fd.get('payment_mode');
 const stops=type==='return_trip'?$$('.stoprow').map(row=>({location:row.querySelector('.stop-location').value.trim(),city:row.querySelector('.stop-city').value.trim()})).filter(s=>s.location):[];
