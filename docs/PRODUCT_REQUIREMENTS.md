@@ -34,7 +34,20 @@ Build an end-to-end taxi/fleet operations system for the business owner. The own
 - Online payment details when applicable; payment remains pending until verified/received by admin.
 - Driver cannot mark a ride complete without required trip fields and expense submission or explicit zero-expense confirmation.
 
-## 3. Booking service types
+## 3. Single-form booking entry requirements
+The owner enters each booking from one Dashboard form and submits once. The booking reference is generated automatically by the database. The form includes:
+- Booking service type: Local Pickup Drop, Local Rental, One Way Drop, Return Trip.
+- Booking ownership: Own or Vendor. Own automatically records vendor as Own; Vendor requires vendor name and mobile.
+- Vehicle source: Own or Market/Supplier. Own vehicle selection is shown only for Own; market vehicle details and supplier payable are captured for Market.
+- Pickup date/time defaults to today and current local time. Past date/time is blocked by default, with an explicit backdated-entry override.
+- Optional pickup address and Google Maps URL, customer name and mobile.
+- Service-specific drop address, rental hours/KM, or ordered visit stops.
+- Payment mode Cash or Online. Cash captures customer cash to collect, commission payable and booking cost. Online captures amount receivable from the vendor where applicable.
+- For supplier/market vehicles, capture supplier payable and estimated business income.
+- Optional driver assignment and booking notes.
+- The booking, linked customer/vendor and visit stops are saved atomically by one database RPC call.
+
+## 4. Booking service types
 The booking form must support these four distinct service types and show relevant fields for the selected type.
 
 ### 3.1 Local Pickup Drop
@@ -63,7 +76,7 @@ The booking form must support these four distinct service types and show relevan
 
 All service types must share common customer, source, vendor/partner, vehicle, driver, payment and expense information. The chosen service type determines the additional trip-detail fields.
 
-## 4. Booking and dispatch workflow
+## 5. Booking and dispatch workflow
 1. Admin receives booking details, often through WhatsApp.
 2. Admin enters customer, booking source, service type, trip details, time and financial terms.
 3. Admin selects or creates the vendor/partner and records the agreed commercial arrangement.
@@ -75,7 +88,7 @@ All service types must share common customer, source, vendor/partner, vehicle, d
 9. Admin reviews trip, expenses, collection and settlement details.
 10. Financial entries flow into the appropriate ledgers; pending items remain open until an authorized user records receipt/payment.
 
-## 5. Financial and ledger requirements
+## 6. Financial and ledger requirements
 Keep separate values for:
 - Owner's agreed income / business share.
 - Customer fare and amount actually collected from customer.
@@ -92,7 +105,7 @@ The same owner income may be settled in different ways. For example:
 
 Do not treat the above as one universal formula. Each booking must store settlement direction and who collected the customer payment. Do not assume customer fare minus vendor rate is always profit. See `FINANCIAL_RULES.md`.
 
-## 6. Marketplace and booking ownership
+## 7. Marketplace and booking ownership
 A booking may be:
 - Generated directly by the business.
 - Received from a vendor and assigned to a driver.
@@ -102,20 +115,20 @@ A booking may be:
 
 Each booking records source, booking owner, fulfillment party, who owes whom, commission basis and settlement state. This must not be mixed into a single generic vendor balance.
 
-## 7. Driver expenses and attendance
+## 8. Driver expenses and attendance
 - Drivers can add expenses before, during or after a trip.
 - Each expense stores amount, category, note, exact creation time and optional photo.
 - Driver must submit expenses after drop or explicitly confirm zero expenses.
 - Admin reviews expenses and sees evidence and timestamps.
 - Record driver attendance linked to completed work, while allowing multiple bookings per driver on the same day without counting the same attendance day multiple times.
 
-## 8. Vendor statement and Excel
+## 9. Vendor statement and Excel
 - Vendor ledger shows each booking separately with booking reference, date, route, customer, service type, amount direction (we owe vendor / vendor owes us), amount settled, balance and status.
 - Admin can filter all pending entries for a vendor and export full details to Excel.
 - Admin can share the statement with the vendor.
 - A statement export includes generated-at timestamp and must not silently omit filtered rows.
 
-## 9. Audit, permissions and safety
+## 10. Audit, permissions and safety
 - Admin-only actions: create/edit master data, assign/reassign drivers, approve expenses, verify online receipts, mark vendor settlement received/paid, export statements.
 - Driver access is limited to their own assigned bookings and trip-related records.
 - Important changes record actor, timestamp, old value and new value where practical.
@@ -123,7 +136,7 @@ Each booking records source, booking owner, fulfillment party, who owes whom, co
 - Enforce access control in Supabase Row Level Security and application server logic.
 - Never put Supabase service-role secrets in the browser or repository.
 
-## 10. Explicitly out of scope until separately approved
+## 11. Explicitly out of scope until separately approved
 - Changing the existing public taxi website or its database.
 - Live GPS tracking or Google Maps API integration.
 - Automatic payment gateway collection.
