@@ -45,7 +45,7 @@ set full_name = excluded.full_name, role = 'admin', is_active = true;
 
 ## Current form behavior
 - Own booking automatically stores vendor name as `Own`; vendor booking requires vendor name and mobile.
-- Own vehicle selection appears only when Own Vehicle is selected. Add vehicle master records to `public.vehicles` before selecting a vehicle.
+- Own vehicle selection appears only when Own Vehicle is selected. Admin can add an own vehicle inline from the booking form using Add Own Vehicle.
 - Market/Supplier vehicle captures supplier details, amount payable and estimated income.
 - Pickup date/time defaults to the current local time. Past values require the explicit backdated-booking checkbox.
 - Local Pickup Drop and One Way require a drop location. Local Rental captures rental hours and KM limit. Return Trip supports multiple ordered visit locations.
@@ -53,7 +53,7 @@ set full_name = excluded.full_name, role = 'admin', is_active = true;
 - A booking is saved atomically; booking reference is returned after successful insert.
 
 ## Known first-version limits
-- Driver and vehicle master management screens are not yet built; records must currently be added to Supabase tables.
+- Driver master management screen is not yet built; driver login/profile records must currently be provisioned in Supabase. Own vehicles can be added inline from the booking form.
 - Driver app, push/WhatsApp notifications, expense photo upload, vendor statement Excel export and complete accounting automation are subsequent modules.
 - Ledger tables exist, but automatic debit/credit journal posting is deliberately withheld until the owner approves the full transaction rules.
 - A real admin login must be provisioned as described above; no default password is embedded.
