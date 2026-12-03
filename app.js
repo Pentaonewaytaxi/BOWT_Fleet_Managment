@@ -55,6 +55,8 @@ $('#bookingSource').onchange=sync;$('#vehicleSource').onchange=sync;$('#paymentM
 $('#allowPast').onchange=()=>{$('#pickupAt').min=$('#allowPast').checked?'':localDateTime()};
 $('#refreshBtn').onclick=()=>renderDashboard().catch(showError);$('#logoutBtn').onclick=()=>{clearSession();renderLogin()};$('#settingsAgain').onclick=renderSetup;
 $('#bookingForm').onsubmit=submitBooking;
+$('#addVehicleBtn').onclick=()=>toggle('vehicleQuickAdd',!$('#vehicleQuickAdd').classList.contains('show'));
+$('#saveVehicleBtn').onclick=saveVehicle;
 await loadRecent()}
 async function saveVehicle(){hideAlert();const name=$('#newVehicleName').value.trim(),number=$('#newVehicleNumber').value.trim(),type=$('#newVehicleType').value;if(!name||!number){showAlert('Vehicle name અને number ફરજિયાત છે.');return}const btn=$('#saveVehicleBtn');btn.disabled=true;try{const rows=await request('/rest/v1/vehicles',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify({vehicle_name:name,vehicle_number:number.toUpperCase(),vehicle_type:type})});const v=rows[0];const opt=document.createElement('option');opt.value=v.id;opt.textContent=v.vehicle_name+' · '+v.vehicle_number+' · '+v.vehicle_type;$('#vehicleId').append(opt);$('#vehicleId').value=v.id;$('#newVehicleName').value='';$('#newVehicleNumber').value='';toggle('vehicleQuickAdd',false);showAlert('Own vehicle master માં સેવ થઈ.','success')}catch(e){showAlert(e.message)}finally{btn.disabled=false}}
 function showError(e){showAlert(e.message||String(e))}
