@@ -11,6 +11,11 @@ BOWT Fleet Management is a dedicated taxi/fleet operations application. It uses 
 - Database has 11 public tables with RLS enabled: profiles, vendors, customers, vehicles, bookings, booking_stops, ledger_accounts, ledger_entries, payments, expenses and audit_log.
 - Vendor receivable, vendor payable/commission, customer cash, supplier payable and estimated income are stored as separate values. Automatic accounting postings are intentionally not enabled until the owner confirms all debit/credit directions.
 
+## Preview deployment
+- Vercel project: \`bowt-fleet-management\`.
+- Preview deployment: https://bowt-fleet-management-2j2efkd97-pentaonewaytaxi.vercel.app (READY).
+- Production deployment created for the same initial static build: https://bowt-fleet-management-pentaonewaytaxi.vercel.app (READY). This is an early admin-panel shell, not a fully completed production fleet system.
+
 ## Supabase project
 - Project ref: `ljhxfajcgrsdnzvxtdfk`
 - Region: Mumbai (`ap-south-1`)
