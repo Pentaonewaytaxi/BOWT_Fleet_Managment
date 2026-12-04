@@ -55,6 +55,8 @@ Deno.serve(async (req: Request) => {
     const fullName = String(body.full_name ?? "").trim();
     const mobile = normalizeIndianMobile(body.mobile);
     if (!fullName) return json({ error: "Driver name is required." }, 400);
+    const initialPassword = String(body.initial_password ?? "");
+    if (initialPassword.length < 8) return json({ error: "Initial password must contain at least 8 characters." }, 400);
 
     const { data: existing } = await admin.from("profiles")
       .select("user_id")
@@ -64,7 +66,8 @@ Deno.serve(async (req: Request) => {
 
     const { data: created, error: createError } = await admin.auth.admin.createUser({
       phone: mobile,
-      phone_confirm: false,
+      phone_confirm: true,
+      password: initialPassword,
       app_metadata: { role: "driver" },
       user_metadata: { full_name: fullName },
     });
@@ -97,7 +100,7 @@ Deno.serve(async (req: Request) => {
     return json({
       success: true,
       driver: { user_id: created.user.id, full_name: fullName, mobile },
-      next_step: "Driver must verify this mobile by SMS OTP, set a password, and then sign in with mobile and password.",
+      next_step: "Driver can sign in immediately using mobile number and the initial password. Driver should change the password after first login.",
     }, 201);
   } catch (error) {
     return json({ error: error instanceof Error ? error.message : "Unexpected error." }, 400);
