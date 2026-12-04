@@ -64,12 +64,13 @@ Deno.serve(async (req: Request) => {
       .maybeSingle();
     if (existing) return json({ error: "This mobile number is already registered as a driver." }, 409);
 
+    const loginEmail = "driver" + mobile.replace(/\D/g, "") + "@bowt-login.com";
     const { data: created, error: createError } = await admin.auth.admin.createUser({
-      phone: mobile,
-      phone_confirm: true,
+      email: loginEmail,
+      email_confirm: true,
       password: initialPassword,
       app_metadata: { role: "driver" },
-      user_metadata: { full_name: fullName },
+      user_metadata: { full_name: fullName, mobile },
     });
     if (createError || !created.user) {
       return json({ error: createError?.message ?? "Could not create driver login." }, 400);
@@ -100,6 +101,7 @@ Deno.serve(async (req: Request) => {
     return json({
       success: true,
       driver: { user_id: created.user.id, full_name: fullName, mobile },
+      login_id: mobile,
       next_step: "Driver can sign in immediately using mobile number and the initial password. Driver should change the password after first login.",
     }, 201);
   } catch (error) {
