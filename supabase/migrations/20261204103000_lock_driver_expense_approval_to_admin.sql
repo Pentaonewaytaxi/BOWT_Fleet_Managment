@@ -1,0 +1,1 @@
+drop policy if exists "update admin or own assigned expenses" on public.expenses; create policy "admin update expenses only" on public.expenses for update to authenticated using (((select auth.jwt())->'app_metadata'->>'role')='admin') with check (((select auth.jwt())->'app_metadata'->>'role')='admin');
