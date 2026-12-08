@@ -91,4 +91,5 @@ This development line turns the admin shell into one installable, responsive app
 
 ### Quality checks
 GitHub Actions runs JavaScript syntax checks, PWA manifest validation and checks for required application modules on pushes and pull requests.
-\n- Driver fuel/FASTag entries and general trip expenses share one Admin review inbox; private receipts can be opened through short-lived signed links. Vendor vehicle activation requires approved RC, Insurance and Permit documents. Driver/Vendor account activation requires the appropriate approved profile document.\n
+
+- Driver fuel/FASTag entries and general trip expenses share one Admin review inbox; private receipts can be opened through short-lived signed links. Vendor vehicle activation requires approved RC, Insurance and Permit documents. Driver/Vendor account activation requires the appropriate approved profile document.\n
