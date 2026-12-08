@@ -208,12 +208,12 @@ async function renderReportsPage(){
  if(kind==='all'||kind==='profit'){
   const completed=await request('/rest/v1/bookings?select=id,booking_code,status,pickup_at&status=eq.completed&pickup_at=gte.'+encodeURIComponent(start)+'&pickup_at=lte.'+encodeURIComponent(end));
   const ids=completed.map(x=>x.id);
-  const [terms,approvedExpenses,approvedFuel,driverPay]=ids.length?await Promise.all([
-   request('/rest/v1/booking_financials?select=booking_id,owner_agreed_income,vendor_settlement_direction,vendor_settlement_amount&booking_id=in.('+ids.join(',')+')'),
+  const [terms,approvedExpenses,approvedFuel,driverPay]=await Promise.all([
+   ids.length?request('/rest/v1/booking_financials?select=booking_id,owner_agreed_income,vendor_settlement_direction,vendor_settlement_amount&booking_id=in.('+ids.join(',')+')'):Promise.resolve([]),
    request('/rest/v1/expenses?select=amount,status,category,incurred_at&status=eq.approved&incurred_at=gte.'+encodeURIComponent(start)+'&incurred_at=lte.'+encodeURIComponent(end)),
    request('/rest/v1/fuel_logs?select=amount,status,fuel_type,recorded_at&status=eq.approved&recorded_at=gte.'+encodeURIComponent(start)+'&recorded_at=lte.'+encodeURIComponent(end)),
    request('/rest/v1/driver_settlements?select=amount,direction,created_at&direction=eq.payable_to_driver&created_at=gte.'+encodeURIComponent(start)+'&created_at=lte.'+encodeURIComponent(end))
-  ]):[[],[],[],[]];
+  ]);
   const revenue=terms.reduce((n,x)=>n+Number(x.owner_agreed_income||0),0),expenseTotal=approvedExpenses.reduce((n,x)=>n+Number(x.amount||0),0)+approvedFuel.reduce((n,x)=>n+Number(x.amount||0),0),driverTotal=driverPay.reduce((n,x)=>n+Number(x.amount||0),0);
   sheets.push({name:'Profit Summary',rows:[{from_date:from,to_date:to,completed_bookings:completed.length,agreed_trip_income:revenue,driver_payable:driverTotal,approved_expenses:expenseTotal,net_operating_profit:revenue-driverTotal-expenseTotal}]});
  }
