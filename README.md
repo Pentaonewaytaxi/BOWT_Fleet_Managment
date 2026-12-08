@@ -82,12 +82,13 @@ This development line turns the admin shell into one installable, responsive app
 ### Important deployment notes
 - The database migrations for partner/vendor and notification foundations have been applied to Supabase project `ljhxfajcgrsdnzvxtdfk`.
 - Edge Function sources are committed under `supabase/functions/`. The partner registration function must be deployed before public self-registration and vendor-created driver registration can work:
-  `supabase functions deploy partner-register --project-ref ljhxfajcgrsdnzvxtdfk`
+  `supabase functions deploy partner-register --no-verify-jwt --project-ref ljhxfajcgrsdnzvxtdfk`
 - Configure the function's server-side Supabase secrets in the Edge Function environment. Never place the service-role/secret key in browser code or Git.
 - The browser registration screen is wired to `/functions/v1/partner-register`; until that function is deployed, it will return an error rather than creating a fake account.
 - Driver/vendor approval is performed through the admin-only RLS policies. Approval does not grant access until `profiles.is_active=true` and `registration_status='approved'`.
 - Browser notifications require the user to click **Enable alerts** and keep the app open. Background push to a closed app still requires a configured Web Push provider/VAPID credentials; it is not represented as completed.
-- The existing automatic accounting rules are not silently changed. Customer collection, vendor payable/receivable, driver settlements and expenses remain separate until each journal-posting scenario is verified against the owner-confirmed examples.
+- Booking financial terms now store owner-agreed income, customer fare, collection holder, driver collection requirement, vendor settlement direction and amount. Driver collection reports are pending until Admin verifies the payment; verified customer payments update the booking's collected balance. Admin has a payment verification and settlement-entry screen. Full double-entry journal posting and automated profit recognition are still open work.
 
 ### Quality checks
 GitHub Actions runs JavaScript syntax checks, PWA manifest validation and checks for required application modules on pushes and pull requests.
+\n- Driver fuel/FASTag entries and general trip expenses share one Admin review inbox; private receipts can be opened through short-lived signed links. Vendor vehicle activation requires approved RC, Insurance and Permit documents. Driver/Vendor account activation requires the appropriate approved profile document.\n
