@@ -1,7 +1,7 @@
 (function(){
 window.routeBOWTUser=async function(user){
  const role=user.app_metadata?.role;
- if(role==='admin'){await renderDashboard();return}
+ if(role==='admin'){await renderDashboard();window.startBOWTNotifications?.();return}
  const profiles=await request('/rest/v1/profiles?select=user_id,role,is_active,registration_status&user_id=eq.'+user.id+'&limit=1');
  const profile=profiles[0];
  if(!profile)throw Error('BOWT profile not found. Contact Admin.');
@@ -10,8 +10,8 @@ window.routeBOWTUser=async function(user){
   $('#app').innerHTML='<div class="loginwrap"><div class="panel stack"><div class="brand"><div class="brandmark">B</div><div><h1>BOWT Registration Review</h1></div></div><div class="alert success">Your '+esc(role)+' registration is '+esc(profile.registration_status||'pending')+'. BOWT Admin must approve your documents before you can use the application.</div><button class="btn secondary" id="pendingBack">Back to Login</button></div></div>';
   $('#pendingBack').onclick=()=>renderLogin();return;
  }
- if(role==='driver'){await renderDriverPortal(user);return}
- if(role==='vendor'){await renderVendorPortal(user);return}
+ if(role==='driver'){await renderDriverPortal(user);window.startBOWTNotifications?.();return}
+ if(role==='vendor'){await renderVendorPortal(user);window.startBOWTNotifications?.();return}
  clearSession();throw Error('This account does not have an approved BOWT role.');
 };
 window.renderPartnerRegistration=function(){
