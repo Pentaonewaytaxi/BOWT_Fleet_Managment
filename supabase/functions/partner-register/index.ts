@@ -32,13 +32,25 @@ Deno.serve(async(req:Request)=>{
   const {data:created,error:createError}=await admin.auth.admin.createUser({phone:mobile,phone_confirm:true,password,app_metadata:{role},user_metadata:{full_name:fullName,registration_source:action}});
   if(createError||!created.user)return reply({error:createError?.message??"Could not create account."},400);
   let createdVendorId=vendorId;
+  let existingVendorBefore:Record<string,unknown>|null=null;
   if(role==="vendor"){
-   const {data:v,error:ve}=await admin.from("vendors").insert({user_id:created.user.id,name:fullName,business_name:String(body.business_name??fullName).trim(),mobile,email:body.email?String(body.email).trim():null,address:body.address?String(body.address).trim():null,is_active:false,verification_status:"pending"}).select("id").single();
-   if(ve||!v){await admin.auth.admin.deleteUser(created.user.id);return reply({error:"Vendor profile could not be saved: "+(ve?.message??"unknown error")},400);}
-   createdVendorId=v.id;
+   const {data:existingVendor,error:existingVendorError}=await admin.from("vendors").select("id,user_id,name,business_name,mobile,email,address,is_active,verification_status,notes").eq("mobile",mobile).maybeSingle();
+   if(existingVendorError){await admin.auth.admin.deleteUser(created.user.id);return reply({error:existingVendorError.message},400);}
+   if(existingVendor?.user_id){await admin.auth.admin.deleteUser(created.user.id);return reply({error:"This vendor mobile number is already linked to a BOWT account."},409);}
+   const vendorValues={user_id:created.user.id,name:fullName,business_name:String(body.business_name??fullName).trim(),mobile,email:body.email?String(body.email).trim():null,address:body.address?String(body.address).trim():null,is_active:false,verification_status:"pending"};
+   if(existingVendor){
+    existingVendorBefore=existingVendor;
+    const {data:v,error:ve}=await admin.from("vendors").update(vendorValues).eq("id",existingVendor.id).select("id").single();
+    if(ve||!v){await admin.auth.admin.deleteUser(created.user.id);return reply({error:"Existing vendor profile could not be linked: "+(ve?.message??"unknown error")},400);}
+    createdVendorId=v.id;
+   }else{
+    const {data:v,error:ve}=await admin.from("vendors").insert(vendorValues).select("id").single();
+    if(ve||!v){await admin.auth.admin.deleteUser(created.user.id);return reply({error:"Vendor profile could not be saved: "+(ve?.message??"unknown error")},400);}
+    createdVendorId=v.id;
+   }
   }
   const {error:profileError}=await admin.from("profiles").insert({user_id:created.user.id,full_name:fullName,mobile,role,vendor_id:createdVendorId,is_active:false,registration_status:"pending",address:body.address??null,driving_license_number:body.driving_license_number??null,driving_license_expiry:body.driving_license_expiry||null,pay_basis:body.pay_basis==="fixed_salary"?"fixed_salary":"booking",monthly_salary:Number(body.monthly_salary??0),daily_allowance:Number(body.daily_allowance??300)});
-  if(profileError){if(role==="vendor"&&createdVendorId)await admin.from("vendors").delete().eq("id",createdVendorId);await admin.auth.admin.deleteUser(created.user.id);return reply({error:"Profile could not be saved: "+profileError.message},400);}
+  if(profileError){if(role==="vendor"&&createdVendorId){if(existingVendorBefore)await admin.from("vendors").update(existingVendorBefore).eq("id",createdVendorId);else await admin.from("vendors").delete().eq("id",createdVendorId)}await admin.auth.admin.deleteUser(created.user.id);return reply({error:"Profile could not be saved: "+profileError.message},400);}
   return reply({success:true,role,registration_status:"pending",message:"Registration submitted. BOWT Admin approval is required before login."},201);
  }catch(e){return reply({error:e instanceof Error?e.message:"Unexpected error."},400);}
 });
