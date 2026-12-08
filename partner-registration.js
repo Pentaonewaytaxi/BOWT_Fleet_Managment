@@ -2,7 +2,7 @@
 window.routeBOWTUser=async function(user){
  const role=user.app_metadata?.role;
  if(role==='admin'){await renderDashboard();window.startBOWTNotifications?.();return}
- const profiles=await request('/rest/v1/profiles?select=user_id,role,is_active,registration_status&user_id=eq.'+user.id+'&limit=1');
+ const profiles=await request('/rest/v1/profiles?select=user_id,role,is_active,registration_status,vendor_id&user_id=eq.'+user.id+'&limit=1');
  const profile=profiles[0];
  if(!profile)throw Error('BOWT profile not found. Contact Admin.');
  if(!profile.is_active&&profile.registration_status==='pending'){await renderPendingOnboarding(user,profile);return}
