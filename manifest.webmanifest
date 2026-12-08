@@ -1,0 +1,17 @@
+{
+  "name": "BOWT Fleet Management",
+  "short_name": "BOWT",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#07111e",
+  "theme_color": "#07111e",
+  "description": "One platform for BOWT Admin, Drivers and Vendors.",
+  "icons": [
+    {
+      "src": "./assets/bowt-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
