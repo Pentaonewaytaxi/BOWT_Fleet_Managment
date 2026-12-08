@@ -1,8 +1,13 @@
 (function(){
 const date=v=>v?new Date(v).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'}):'—';
 async function review(userId,decision){
- const c=config(),s=session(),r=await fetch(c.url.replace(/\/$/,'')+'/functions/v1/admin-review-partner',{method:'POST',headers:{apikey:c.key,Authorization:'Bearer '+s.access_token,'Content-Type':'application/json'},body:JSON.stringify({user_id:userId,decision})});
- const data=await r.json();if(!r.ok)throw Error(data.error||'Review failed');return data;
+ const rows=await request('/rest/v1/profiles?select=user_id,role,vendor_id,registration_status&user_id=eq.'+userId+'&limit=1');
+ const profile=rows[0];if(!profile)throw Error('Partner profile not found.');
+ const status=decision==='approve'?'approved':decision==='reject'?'rejected':'suspended',active=decision==='approve';
+ await request('/rest/v1/profiles?user_id=eq.'+userId,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({registration_status:status,is_active:active})});
+ if(profile.role==='vendor'&&profile.vendor_id)await request('/rest/v1/vendors?id=eq.'+profile.vendor_id,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({verification_status:status,is_active:active})});
+ await request('/rest/v1/audit_log',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({actor_id:session()?.user?.id||null,table_name:'profiles',record_id:userId,action:'partner_'+decision,old_data:{registration_status:profile.registration_status},new_data:{registration_status:status,is_active:active}})});
+ return {success:true,registration_status:status};
 }
 window.renderApprovalsPage=async function(){
  const [partners,vehicles]=await Promise.all([
