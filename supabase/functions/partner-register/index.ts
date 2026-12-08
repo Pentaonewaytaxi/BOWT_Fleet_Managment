@@ -6,7 +6,7 @@ Deno.serve(async(req:Request)=>{
  if(req.method==="OPTIONS")return new Response("ok",{headers:cors});
  if(req.method!=="POST")return reply({error:"Method not allowed"},405);
  try{
-  const url=Deno.env.get("SUPABASE_URL"),publishable=Deno.env.get("SUPABASE_ANON_KEY"),secret=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  const url=Deno.env.get("SUPABASE_URL");\n  const publishableKeys=JSON.parse(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS")??"{}");\n  const publishable=publishableKeys.default??Deno.env.get("SUPABASE_ANON_KEY");\n  const secretKeys=JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS")??"{}");\n  const secret=secretKeys.default??Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if(!url||!publishable||!secret)return reply({error:"Supabase Edge Function secrets are not configured."},500);
   const admin=createClient(url,secret,{auth:{persistSession:false,autoRefreshToken:false}});
   const body=await req.json(),action=String(body.action??"self_register");
