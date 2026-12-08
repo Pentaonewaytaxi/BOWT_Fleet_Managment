@@ -66,3 +66,28 @@ set full_name = excluded.full_name, role = 'admin', is_active = true;
 5. Verify each module before calling it complete.
 
 See [Product Requirements](docs/PRODUCT_REQUIREMENTS.md) and [Financial Rules](docs/FINANCIAL_RULES.md).
+
+
+## Unified BOWT One application (feature branch: feature/unified-role-app)
+
+This development line turns the admin shell into one installable, responsive application with role-specific workspaces:
+- Admin web workspace: bookings, partner approvals, vendor directory, vehicle master, expenses, attendance, location and reports.
+- Driver workspace: assigned bookings, trip progress, duty/attendance, expense and fuel entry.
+- Vendor workspace: booking offers, own driver and vehicle lists, vendor assignment flow and booking statements.
+- Shared identity model: one login form; Admin uses email, Driver/Vendor use mobile + password.
+- Installable PWA shell with offline app-shell caching and a browser notification inbox while the app is open.
+- PostgreSQL migration adds vendor identities, vendor-owned drivers/vehicles, vendor assignment fields, in-app notifications, partner document metadata, private Storage bucket and RLS policies.
+- Vendor assignment is validated in Postgres: only approved vendor-owned drivers and vehicles can be assigned.
+
+### Important deployment notes
+- The database migrations for partner/vendor and notification foundations have been applied to Supabase project `ljhxfajcgrsdnzvxtdfk`.
+- Edge Function sources are committed under `supabase/functions/`. The partner registration function must be deployed before public self-registration and vendor-created driver registration can work:
+  `supabase functions deploy partner-register --project-ref ljhxfajcgrsdnzvxtdfk`
+- Configure the function's server-side Supabase secrets in the Edge Function environment. Never place the service-role/secret key in browser code or Git.
+- The browser registration screen is wired to `/functions/v1/partner-register`; until that function is deployed, it will return an error rather than creating a fake account.
+- Driver/vendor approval is performed through the admin-only RLS policies. Approval does not grant access until `profiles.is_active=true` and `registration_status='approved'`.
+- Browser notifications require the user to click **Enable alerts** and keep the app open. Background push to a closed app still requires a configured Web Push provider/VAPID credentials; it is not represented as completed.
+- The existing automatic accounting rules are not silently changed. Customer collection, vendor payable/receivable, driver settlements and expenses remain separate until each journal-posting scenario is verified against the owner-confirmed examples.
+
+### Quality checks
+GitHub Actions runs JavaScript syntax checks, PWA manifest validation and checks for required application modules on pushes and pull requests.
