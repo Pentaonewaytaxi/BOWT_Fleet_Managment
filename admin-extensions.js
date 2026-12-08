@@ -1,5 +1,6 @@
 (function(){
-const date=v=>v?new Date(v).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'}):'—';\nconst money=v=>'₹'+Number(v||0).toLocaleString('en-IN',{maximumFractionDigits:2});
+const date=v=>v?new Date(v).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'}):'—';
+const money=v=>'₹'+Number(v||0).toLocaleString('en-IN',{maximumFractionDigits:2});
 async function signedPartnerUrl(path){
  const c=config(),ss=session(),url=c.url.replace(/\/$/,'')+'/storage/v1/object/sign/partner-documents/'+path.split('/').map(encodeURIComponent).join('/');
  const r=await fetch(url,{method:'POST',headers:{apikey:c.key,Authorization:'Bearer '+ss.access_token,'Content-Type':'application/json'},body:JSON.stringify({expiresIn:3600})});
