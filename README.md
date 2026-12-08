@@ -93,3 +93,4 @@ This development line turns the admin shell into one installable, responsive app
 GitHub Actions runs JavaScript syntax checks, PWA manifest validation and checks for required application modules on pushes and pull requests.
 
 - Driver fuel/FASTag entries and general trip expenses share one Admin review inbox; private receipts can be opened through short-lived signed links. Vendor vehicle activation requires approved RC, Insurance and Permit documents. Driver/Vendor account activation requires the appropriate approved profile document.\n
+- Idempotent party-ledger posting now covers booking accruals, verified customer/vendor/driver payments, driver settlements, and approved trip/fuel expenses. See `docs/IMPLEMENTATION_STATUS.md` for the posting rules and rollback-only scenario results.
