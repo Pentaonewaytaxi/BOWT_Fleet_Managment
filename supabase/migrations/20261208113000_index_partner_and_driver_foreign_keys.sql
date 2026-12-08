@@ -1,0 +1,14 @@
+create index if not exists bookings_assigned_vendor_vehicle_id_idx on public.bookings(assigned_vendor_vehicle_id);
+create index if not exists bookings_driver_rate_id_idx on public.bookings(driver_rate_id);
+create index if not exists driver_attendance_recorded_by_idx on public.driver_attendance(recorded_by);
+create index if not exists driver_booking_rates_driver_id_idx on public.driver_booking_rates(driver_id);
+create index if not exists driver_duty_sessions_created_by_idx on public.driver_duty_sessions(created_by);
+create index if not exists driver_duty_sessions_end_booking_id_idx on public.driver_duty_sessions(end_booking_id);
+create index if not exists driver_duty_sessions_start_booking_id_idx on public.driver_duty_sessions(start_booking_id);
+create index if not exists driver_location_updates_booking_id_idx on public.driver_location_updates(booking_id);
+create index if not exists driver_settlements_recorded_by_idx on public.driver_settlements(recorded_by);
+create index if not exists fuel_logs_driver_id_idx on public.fuel_logs(driver_id);
+create index if not exists partner_documents_reviewed_by_idx on public.partner_documents(reviewed_by);
+create index if not exists partner_documents_vehicle_id_idx on public.partner_documents(vehicle_id);
+create index if not exists partner_documents_vendor_id_idx on public.partner_documents(vendor_id);
+create index if not exists user_notifications_booking_id_idx on public.user_notifications(booking_id);
