@@ -99,9 +99,9 @@ Keep separate values for:
 - Marketplace/referral commission.
 - Online payment initiated, received, failed or pending.
 
-The same owner income may be settled in different ways. For example:
-- Customer pays Rs 1,800 cash; owner's agreed income is Rs 1,500 and Rs 300 is payable to vendor.
-- Customer pays driver Rs 0; vendor collects from customer and owes owner Rs 1,500, pending until received.
+The same customer fare may be settled in different ways. For example:
+- Customer fare is Rs 1,800; vendor payable is Rs 1,500; BOWT agreed income is Rs 300. If the driver is the collector, the driver is instructed to collect Rs 1,800.
+- BOWT agreed income is Rs 1,500; vendor collects directly from the customer and owes BOWT Rs 1,500, pending until received. The driver must collect Rs 0.
 
 Do not treat the above as one universal formula. Each booking must store settlement direction and who collected the customer payment. Do not assume customer fare minus vendor rate is always profit. See `FINANCIAL_RULES.md`.
 
