@@ -70,10 +70,9 @@ The same vendor-payable scenario was also verified with a manually entered exter
 - Active development branch: `main`.
 - Previous Draft PR remains historical; new changes are committed directly to `main` as requested.
 - Supabase project ref: `ljhxfajcgrsdnzvxtdfk`, Mumbai region.
-- Supabase migrations through `20261209110000` are applied.
+- Supabase migrations through `20261209153000` are applied.
 - Edge Functions `partner-register`, `admin-create-driver` and `admin-review-partner` are deployed and ACTIVE.
-- Latest preview: https://bowt-fleet-management-kfa7jj512-pentaonewaytaxi.vercel.app
-- GitHub Actions syntax/PWA checks pass on the latest development commit.
+- GitHub Actions syntax/PWA checks passed for the booking detail implementation commit.
 
 ## Remaining before production sign-off
 1. The commercial model still needs a second independent supplier party and settlement leg for bookings where both a booking-source Vendor and a different market Supplier participate. The current single vendor-settlement party cannot correctly represent every one of the owner's four collection scenarios yet. Do not sign off these dual-party cases until the second leg is implemented and scenario-tested.
