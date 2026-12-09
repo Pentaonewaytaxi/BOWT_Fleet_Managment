@@ -9,7 +9,7 @@ It is purpose-built for passenger taxi operations and does not connect to or mod
 
 ## Current development preview
 
-- Preview URL: https://bowt-fleet-management-2iavejkx4-pentaonewaytaxi.vercel.app
+- Preview URL: https://bowt-fleet-management-kfa7jj512-pentaonewaytaxi.vercel.app
 - GitHub: https://github.com/Pentaonewaytaxi/BOWT_Fleet_Managment
 - Development branch: `feature/unified-role-app`
 - Draft pull request: https://github.com/Pentaonewaytaxi/BOWT_Fleet_Managment/pull/1
