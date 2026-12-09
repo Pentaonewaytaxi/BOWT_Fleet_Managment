@@ -69,7 +69,7 @@ The same vendor-payable scenario was also verified with a manually entered exter
 - Supabase project ref: `ljhxfajcgrsdnzvxtdfk`, Mumbai region.
 - Supabase migrations through `20261209110000` are applied.
 - Edge Functions `partner-register`, `admin-create-driver` and `admin-review-partner` are deployed and ACTIVE.
-- Latest preview: https://bowt-fleet-management-2iavejkx4-pentaonewaytaxi.vercel.app
+- Latest preview: https://bowt-fleet-management-kfa7jj512-pentaonewaytaxi.vercel.app
 - GitHub Actions syntax/PWA checks pass on the latest development commit.
 
 ## Remaining before production sign-off
