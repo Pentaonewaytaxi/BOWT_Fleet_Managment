@@ -61,12 +61,13 @@ async function renderDrivers(){
 async function renderStatements(){
  await loadVendorData();
  const [finances,accounts]=await Promise.all([
-  request('/rest/v1/booking_financials?select=booking_id,owner_agreed_income,customer_fare,customer_amount_collected,customer_amount_reported,vendor_settlement_direction,vendor_settlement_amount,commission_payable,collection_status&vendor_settlement_party_id=eq.'+vendorState.vendor.id+'&order=created_at.desc'),
+  window.requestAll('/rest/v1/booking_financials?select=booking_id,owner_agreed_income,customer_fare,customer_amount_collected,customer_amount_reported,vendor_settlement_direction,vendor_settlement_amount,commission_payable,collection_status&vendor_settlement_party_id=eq.'+vendorState.vendor.id+'&order=created_at.desc'),
   request('/rest/v1/ledger_accounts?select=id,display_name&party_type=eq.vendor&party_id=eq.'+vendorState.vendor.id)
  ]);
- const statementIds=[...new Set(finances.map(f=>f.booking_id).filter(Boolean))];
- const statementBookings=statementIds.length?await request('/rest/v1/bookings?select=id,booking_code,pickup_city,drop_city,booking_source,vehicle_source&id=in.('+statementIds.join(',')+')'): [];
- const entries=accounts.length?await request('/rest/v1/ledger_entries?select=debit,credit,status,entry_at,description,booking_id&account_id=eq.'+accounts[0].id+'&status=eq.posted&order=entry_at.desc&limit=200'):[];
+ const statementIds=[...new Set(finances.map(f=>f.booking_id).filter(Boolean))],bookingParts=[];
+ for(let i=0;i<statementIds.length;i+=100)bookingParts.push(window.requestAll('/rest/v1/bookings?select=id,booking_code,pickup_city,drop_city,booking_source,vehicle_source&id=in.('+statementIds.slice(i,i+100).join(',')+')'));
+ const statementBookings=(await Promise.all(bookingParts)).flat();
+ const entries=accounts.length?await window.requestAll('/rest/v1/ledger_entries?select=debit,credit,status,entry_at,description,booking_id&account_id=eq.'+accounts[0].id+'&status=eq.posted&order=entry_at.desc'):[];
  const balance=entries.reduce((n,e)=>n+Number(e.debit||0)-Number(e.credit||0),0);
  const commissionPayable=finances.reduce((n,f)=>{const b=statementBookings.find(x=>x.id===f.booking_id)||{};return n+(b.booking_source==='vendor'&&b.vehicle_source==='own'?Number(f.commission_payable||0):0)},0);const payable=finances.filter(f=>f.vendor_settlement_direction==='payable_to_vendor').reduce((n,f)=>n+Number(f.vendor_settlement_amount||0),0)+commissionPayable;
  const receivable=finances.filter(f=>f.vendor_settlement_direction==='receivable_from_vendor').reduce((n,f)=>n+Number(f.vendor_settlement_amount||0),0);
