@@ -45,6 +45,8 @@ All scenarios below ran inside transactions that were rolled back. No QA custome
 - BOWT Operating Revenue credit Rs 300.
 - Total debit and credit balanced.
 
+The same vendor-payable scenario was also verified with a manually entered external vendor that has no app login; the settlement ledger does not require a Vendor PWA account.
+
 ### Scenario B — Vendor collects from customer and owes BOWT Rs 1,500
 - Vendor debit Rs 1,500.
 - BOWT Operating Revenue credit Rs 1,500.
@@ -65,7 +67,7 @@ All scenarios below ran inside transactions that were rolled back. No QA custome
 - Development branch: `feature/unified-role-app`.
 - Pull request: https://github.com/Pentaonewaytaxi/BOWT_Fleet_Managment/pull/1 (kept Draft while acceptance work continues).
 - Supabase project ref: `ljhxfajcgrsdnzvxtdfk`, Mumbai region.
-- Supabase migrations through `20261209074215` are applied.
+- Supabase migrations through `20261209110000` are applied.
 - Edge Functions `partner-register`, `admin-create-driver` and `admin-review-partner` are deployed and ACTIVE.
 - Latest preview: https://bowt-fleet-management-2iavejkx4-pentaonewaytaxi.vercel.app
 - GitHub Actions syntax/PWA checks pass on the latest development commit.
