@@ -73,8 +73,8 @@ window.renderVendorsPage=async function(){
 };
 window.renderExpensesInbox=async function(){
  const [expenses,fuel]=await Promise.all([
-  request('/rest/v1/expenses?select=id,booking_id,driver_id,category,amount,note,receipt_path,incurred_at,status,paid_by,payment_method&order=incurred_at.desc&limit=300'),
-  request('/rest/v1/fuel_logs?select=id,booking_id,driver_id,event_type,fuel_type,amount,note,receipt_path,recorded_at,status,paid_by&order=recorded_at.desc&limit=300')
+  window.requestAll('/rest/v1/expenses?select=id,booking_id,driver_id,category,amount,note,receipt_path,incurred_at,status,paid_by,payment_method&order=incurred_at.desc'),
+  window.requestAll('/rest/v1/fuel_logs?select=id,booking_id,driver_id,event_type,fuel_type,amount,note,receipt_path,recorded_at,status,paid_by&order=recorded_at.desc')
  ]);
  const ids=[...new Set([...expenses,...fuel].map(x=>x.booking_id).filter(Boolean))];
  const bookings=ids.length?await request('/rest/v1/bookings?select=id,booking_code,customer_name&id=in.('+ids.join(',')+')'):[];
