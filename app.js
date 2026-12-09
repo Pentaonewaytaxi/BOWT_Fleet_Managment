@@ -10,6 +10,8 @@ const clearSession=()=>sessionStorage.removeItem(SESSION_KEY);
 const localDateTime=(d=new Date())=>{const p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'T'+p(d.getHours())+':'+p(d.getMinutes())};
 function headers(json=true){const c=config(),s=session();return {apikey:c.key||'',Authorization:'Bearer '+(s?.access_token||c.key||''),...(json?{'Content-Type':'application/json'}:{})}}
 async function request(path,opts={}){const c=config();if(!c.url||!c.key)throw Error('Supabase Project URL અને Publishable Key સેટ કરો.');const res=await fetch(c.url.replace(/\/$/,'')+path,{...opts,headers:{...headers(opts.body!==undefined),...(opts.headers||{})}});const raw=await res.text();let data;try{data=raw?JSON.parse(raw):null}catch{data=raw}if(!res.ok)throw Error(data?.message||data?.msg||data?.hint||raw||('HTTP '+res.status));return data}
+async function requestAll(path,pageSize=1000){const join=path.includes('?')?'&':'?';let offset=0,all=[];while(true){const batch=await request(path+join+'limit='+pageSize+'&offset='+offset);all.push(...(batch||[]));if(!batch||batch.length<pageSize)break;offset+=batch.length}return all}
+window.requestAll=requestAll;
 async function uploadTripReceipt(userId,bookingId,file){
  if(!file)return null;
  if(file.size>10*1024*1024)throw Error('Receipt file must be 10 MB or smaller.');
@@ -213,16 +215,17 @@ async function renderReportsPage(){
  mountAdminSidebar('reports');
  $('#backDash').onclick=()=>renderDashboard();$('#driversBtn').onclick=()=>renderDriversPage();$('#attendanceBtn').onclick=()=>renderAttendancePage();$('#logoutBtn').onclick=()=>{clearSession();renderLogin()};
  $('#reportForm').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.currentTarget),from=f.get('from'),to=f.get('to'),kind=f.get('kind');if(from>to){showAlert('From Date, To Date કરતાં મોટી ન હોવી જોઈએ.');return}const btn=$('#exportBtn');btn.disabled=true;btn.textContent='Preparing...';try{const start=new Date(from+'T00:00:00+05:30').toISOString(),end=new Date(to+'T23:59:59.999+05:30').toISOString();const specs=[['bookings','Bookings','/rest/v1/bookings?select=*&pickup_at=gte.'+encodeURIComponent(start)+'&pickup_at=lte.'+encodeURIComponent(end)],['expenses','Expenses','/rest/v1/expenses?select=*&incurred_at=gte.'+encodeURIComponent(start)+'&incurred_at=lte.'+encodeURIComponent(end)],['fuel','Fuel Logs','/rest/v1/fuel_logs?select=*&recorded_at=gte.'+encodeURIComponent(start)+'&recorded_at=lte.'+encodeURIComponent(end)],['attendance','Attendance','/rest/v1/driver_attendance?select=*&attendance_date=gte.'+from+'&attendance_date=lte.'+to],['duties','Duty Allowance','/rest/v1/driver_duty_sessions?select=*&duty_started_at=gte.'+encodeURIComponent(start)+'&duty_started_at=lte.'+encodeURIComponent(end)],['settlements','Settlements','/rest/v1/driver_settlements?select=*&created_at=gte.'+encodeURIComponent(start)+'&created_at=lte.'+encodeURIComponent(end)],['payments','Payments','/rest/v1/payments?select=*&recorded_at=gte.'+encodeURIComponent(start)+'&recorded_at=lte.'+encodeURIComponent(end)],['financials','Booking Financial Terms','/rest/v1/booking_financials?select=*&created_at=gte.'+encodeURIComponent(start)+'&created_at=lte.'+encodeURIComponent(end)],['ledger','Ledger Entries','/rest/v1/ledger_entries?select=*&status=eq.posted&entry_at=gte.'+encodeURIComponent(start)+'&entry_at=lte.'+encodeURIComponent(end)]];const selected=kind==='all'?specs:specs.filter(x=>x[0]===kind);
- const sheets=await Promise.all(selected.map(async x=>({name:x[1],rows:await request(x[2])})));
+ const sheets=await Promise.all(selected.map(async x=>({name:x[1],rows:await requestAll(x[2])})));
  if(kind==='all'||kind==='profit'){
-  const completed=await request('/rest/v1/bookings?select=id,booking_code,status,pickup_at&status=eq.completed&pickup_at=gte.'+encodeURIComponent(start)+'&pickup_at=lte.'+encodeURIComponent(end));
+  const completed=await requestAll('/rest/v1/bookings?select=id,booking_code,status,pickup_at&status=eq.completed&pickup_at=gte.'+encodeURIComponent(start)+'&pickup_at=lte.'+encodeURIComponent(end));
   const ids=completed.map(x=>x.id);
-  const [terms,approvedExpenses,approvedFuel,driverPay]=await Promise.all([
-   ids.length?request('/rest/v1/booking_financials?select=booking_id,owner_agreed_income,vendor_settlement_direction,vendor_settlement_amount&booking_id=in.('+ids.join(',')+')'):Promise.resolve([]),
-   request('/rest/v1/expenses?select=amount,status,category,incurred_at&status=eq.approved&incurred_at=gte.'+encodeURIComponent(start)+'&incurred_at=lte.'+encodeURIComponent(end)),
-   request('/rest/v1/fuel_logs?select=amount,status,fuel_type,recorded_at&status=eq.approved&recorded_at=gte.'+encodeURIComponent(start)+'&recorded_at=lte.'+encodeURIComponent(end)),
-   request('/rest/v1/driver_settlements?select=amount,direction,created_at&direction=eq.payable_to_driver&created_at=gte.'+encodeURIComponent(start)+'&created_at=lte.'+encodeURIComponent(end))
-  ]);
+  const termChunks=[];for(let i=0;i<ids.length;i+=100)termChunks.push(requestAll('/rest/v1/booking_financials?select=booking_id,owner_agreed_income,vendor_settlement_direction,vendor_settlement_amount&booking_id=in.('+ids.slice(i,i+100).join(',')+')'));
+  const [termParts,approvedExpenses,approvedFuel,driverPay]=await Promise.all([
+   Promise.all(termChunks),
+   requestAll('/rest/v1/expenses?select=amount,status,category,incurred_at&status=eq.approved&incurred_at=gte.'+encodeURIComponent(start)+'&incurred_at=lte.'+encodeURIComponent(end)),
+   requestAll('/rest/v1/fuel_logs?select=amount,status,fuel_type,recorded_at&status=eq.approved&recorded_at=gte.'+encodeURIComponent(start)+'&recorded_at=lte.'+encodeURIComponent(end)),
+   requestAll('/rest/v1/driver_settlements?select=amount,direction,created_at&direction=eq.payable_to_driver&created_at=gte.'+encodeURIComponent(start)+'&created_at=lte.'+encodeURIComponent(end))
+  ]);const terms=termParts.flat();
   const revenue=terms.reduce((n,x)=>n+Number(x.owner_agreed_income||0),0),expenseTotal=approvedExpenses.reduce((n,x)=>n+Number(x.amount||0),0)+approvedFuel.reduce((n,x)=>n+Number(x.amount||0),0),driverTotal=driverPay.reduce((n,x)=>n+Number(x.amount||0),0);
   sheets.push({name:'Profit Summary',rows:[{from_date:from,to_date:to,completed_bookings:completed.length,agreed_trip_income:revenue,driver_payable:driverTotal,approved_expenses:expenseTotal,net_operating_profit:revenue-driverTotal-expenseTotal}]});
  }
