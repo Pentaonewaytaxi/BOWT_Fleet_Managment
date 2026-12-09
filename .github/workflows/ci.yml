@@ -20,7 +20,10 @@ jobs:
           node --check app.js
           node --check vendor-portal.js
           node --check admin-extensions.js
+          node --check party-ledger.js
+          node --check booking-details.js
           node --check partner-registration.js
+          node --check scripts/prepare-android.js
           node --check notifications.js
           node --check service-worker.js
       - name: Validate PWA manifest
