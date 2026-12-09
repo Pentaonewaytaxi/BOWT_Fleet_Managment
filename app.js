@@ -192,10 +192,10 @@ async function renderAttendancePage(){
  const [ds,rates,attendance,duties,salaries,missingRates]=await Promise.all([
   request('/rest/v1/profiles?select=user_id,full_name,mobile,pay_basis,monthly_salary,daily_allowance&role=eq.driver&is_active=eq.true&order=full_name.asc'),
   request('/rest/v1/driver_booking_rates?select=driver_id,service_type,from_city,to_city,rate_amount,effective_from,effective_to,is_active&order=effective_from.desc'),
-  request('/rest/v1/driver_attendance?select=driver_id,attendance_date,status,check_in_at,check_out_at,notes&order=attendance_date.desc&limit=300'),
-  request('/rest/v1/driver_duty_sessions?select=driver_id,start_booking_id,duty_started_at,duty_ended_at,is_outstation,allowance_units,allowance_rate,allowance_amount&order=duty_started_at.desc&limit=200'),
-  request('/rest/v1/driver_settlements?select=driver_id,settlement_type,amount,direction,payment_status,payment_mode,period_start,period_end,created_at&settlement_type=eq.salary&order=created_at.desc&limit=200'),
-  request('/rest/v1/bookings?select=booking_code,assigned_driver_id,service_type,pickup_city,drop_city,pickup_at&assigned_driver_id=not.is.null&driver_rate_amount=is.null&status=neq.cancelled&order=pickup_at.desc&limit=100')
+  requestAll('/rest/v1/driver_attendance?select=driver_id,attendance_date,status,check_in_at,check_out_at,notes&order=attendance_date.desc'),
+  requestAll('/rest/v1/driver_duty_sessions?select=driver_id,start_booking_id,duty_started_at,duty_ended_at,is_outstation,allowance_units,allowance_rate,allowance_amount&order=duty_started_at.desc'),
+  requestAll('/rest/v1/driver_settlements?select=driver_id,settlement_type,amount,direction,payment_status,payment_mode,period_start,period_end,created_at&settlement_type=eq.salary&order=created_at.desc'),
+  requestAll('/rest/v1/bookings?select=booking_code,assigned_driver_id,service_type,pickup_city,drop_city,pickup_at&assigned_driver_id=not.is.null&driver_rate_amount=is.null&status=neq.cancelled&order=pickup_at.desc')
  ]);
  const opts=ds.map(d=>'<option value="'+d.user_id+'">'+esc(d.full_name)+' · '+esc(d.mobile||'')+'</option>').join('');
  const dname=id=>ds.find(d=>d.user_id===id)?.full_name||'Unknown driver';
@@ -234,7 +234,7 @@ async function renderReportsPage(){
 
 
 async function renderAllBookings(){
- const rows=await request('/rest/v1/bookings?select=id,booking_code,booking_source,vehicle_source,service_type,pickup_at,pickup_city,drop_city,customer_name,customer_mobile,status,assigned_driver_id&order=pickup_at.desc&limit=500');
+ const rows=await requestAll('/rest/v1/bookings?select=id,booking_code,booking_source,vehicle_source,service_type,pickup_at,pickup_city,drop_city,customer_name,customer_mobile,status,assigned_driver_id&order=pickup_at.desc');
  $('#app').innerHTML='<div class="shell"><header class="topbar"><div class="brand"><div class="brandmark">B</div><div><h1>All Bookings</h1><div class="muted">Latest 500 bookings</div></div></div><div class="actions"><button class="btn secondary" id="backDash">Dashboard</button><button class="btn secondary" id="logoutBtn">Logout</button></div></header><div id="alert" class="alert hidden"></div><div class="panel"><div class="tablewrap"><table class="data-table"><thead><tr><th>Booking ID</th><th>Date / Time</th><th>Route</th><th>Customer</th><th>Source</th><th>Vehicle</th><th>Status</th><th>DETAILS</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+esc(r.booking_code)+'</td><td>'+new Date(r.pickup_at).toLocaleString('en-IN')+'</td><td>'+esc(r.pickup_city||'')+' → '+esc(r.drop_city||'')+'</td><td>'+esc(r.customer_name)+'<div class="muted">'+esc(r.customer_mobile)+'</div></td><td>'+esc(r.booking_source)+'</td><td>'+esc(r.vehicle_source)+'</td><td>'+esc(r.status)+'</td><td><button class="btn secondary" data-booking-open="'+r.id+'">Open Details</button></td></tr>').join('')+'</tbody></table></div></div></div>';
  mountAdminSidebar('bookings');
  $('#backDash').onclick=()=>renderDashboard();$('#logoutBtn').onclick=()=>{clearSession();renderLogin()};
@@ -244,7 +244,7 @@ async function renderVehicleLocationPage(){
  const [drivers,locations,bookings,vehicles]=await Promise.all([
   request('/rest/v1/profiles?select=user_id,full_name,mobile&role=eq.driver&order=full_name.asc'),
   request('/rest/v1/driver_location_updates?select=driver_id,latitude,longitude,accuracy_m,recorded_at,booking_id&order=recorded_at.desc&limit=300'),
-  request('/rest/v1/bookings?select=id,booking_code,assigned_driver_id,vehicle_id,market_vehicle_details,status&status=in.(assigned,accepted,arrived,started)&limit=300'),
+  requestAll('/rest/v1/bookings?select=id,booking_code,assigned_driver_id,vehicle_id,market_vehicle_details,status&status=in.(assigned,accepted,arrived,started)'),
   request('/rest/v1/vehicles?select=id,vehicle_name,vehicle_number,vehicle_type')
  ]);
  const dm=Object.fromEntries(drivers.map(d=>[d.user_id,d])),vm=Object.fromEntries(vehicles.map(v=>[v.id,v])),latest={};
