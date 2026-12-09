@@ -5,7 +5,7 @@ let vendorState={user:null,vendor:null,tab:'offers',timer:null,bookings:[],drive
 function shell(title,sub,body,active){
   const items=[['offers','▣','Booking Offers'],['fleet','🚘','My Vehicles'],['drivers','♙','My Drivers'],['statements','₹','Settlements'],['profile','◉','Profile']];
   $('#app').innerHTML='<div class="shell"><header class="topbar"><div class="brand"><div class="brandmark">B</div><div><h1>BOWT Partner Network</h1><div class="muted">Vendor Workspace · '+esc(vendorState.vendor?.name||'Partner')+'</div></div></div><div class="actions"><span class="pill">VENDOR ACCOUNT</span><button class="btn secondary" id="vendorRefresh">Refresh</button><button class="btn secondary" id="vendorLogout">Logout</button></div></header><div class="admin-layout"><nav class="side-menu"><div class="side-menu-title">PARTNER OPERATIONS</div>'+items.map(x=>'<button type="button" data-vtab="'+x[0]+'" class="'+(active===x[0]?'active':'')+'"><span style="margin-right:8px">'+x[1]+'</span>'+x[2]+'</button>').join('')+'</nav><main class="admin-main"><div class="panel"><div class="panelhead"><div><h2>'+title+'</h2><div class="muted">'+sub+'</div></div><span class="pill">BOWT VERIFIED FLOW</span></div><div id="alert" class="alert hidden"></div>'+body+'</div><div class="panel"><div class="panelhead"><div><h2>Notifications</h2><div class="muted">Booking offers and account updates</div></div><span class="pill" id="vendorUnread">Live inbox</span></div><div id="vendorNotifications" class="recent"></div></div></main></div></div>';
-  $$$('[data-vtab]').forEach(b=>b.onclick=()=>{vendorState.tab=b.dataset.vtab;renderTab()});
+  $('[data-vtab]').forEach(b=>b.onclick=()=>{vendorState.tab=b.dataset.vtab;renderTab()});
   $('#vendorLogout').onclick=()=>{if(vendorState.timer)clearInterval(vendorState.timer);clearSession();renderLogin()};
   $('#vendorRefresh').onclick=()=>renderTab();
   loadNotifications();
@@ -18,7 +18,7 @@ async function loadNotifications(){
   const unread=rows.filter(x=>!x.read_at).length;
   $('#vendorUnread').textContent=unread?unread+' unread':'All caught up';
   box.innerHTML=rows.length?rows.map(n=>'<div class="recentrow"><div><b>'+esc(n.title)+'</b><div class="muted">'+esc(n.body)+'</div><small class="muted">'+date(n.created_at)+'</small></div>'+(n.read_at?'':'<button class="btn secondary" data-read="'+n.id+'">Mark read</button>')+'</div>').join(''):'<div class="empty-state">No notifications yet. New vendor offers appear here.</div>';
-  $$$('[data-read]').forEach(b=>b.onclick=async()=>{try{await request('/rest/v1/user_notifications?id=eq.'+b.dataset.read,{method:'PATCH',body:JSON.stringify({read_at:new Date().toISOString()})});loadNotifications()}catch(e){showAlert(e.message)}});
+  $('[data-read]').forEach(b=>b.onclick=async()=>{try{await request('/rest/v1/user_notifications?id=eq.'+b.dataset.read,{method:'PATCH',body:JSON.stringify({read_at:new Date().toISOString()})});loadNotifications()}catch(e){showAlert(e.message)}});
  }catch(e){const box=$('#vendorNotifications');if(box)box.textContent='Notifications could not be loaded: '+e.message}
 }
 async function loadVendorData(){
@@ -43,8 +43,8 @@ async function renderOffers(){
  return '<tr><td><b>'+esc(b.booking_code)+'</b><div class="muted">'+esc(b.service_type.replaceAll('_',' '))+'</div></td><td>'+esc(route)+'<div class="muted">'+esc(b.customer_name||'')+'</div></td><td>'+date(b.pickup_at)+'</td><td><span class="pill">'+esc(b.status)+'</span></td><td>'+assignment+'</td></tr>'
  }).join('')+'</tbody></table></div>';
  shell('Booking Offers & Dispatch','Accept a booking and assign one of your approved drivers and vehicles.',body,'offers');
- $$$('[data-assign]').forEach(btn=>btn.onclick=async()=>{const id=btn.dataset.assign,driver=$('[data-driver="'+id+'"]').value,vehicle=$('[data-vehicle="'+id+'"]').value;btn.disabled=true;try{const r=await request('/rest/v1/rpc/vendor_assign_booking',{method:'POST',body:JSON.stringify({p_booking_id:id,p_driver_id:driver,p_vehicle_id:vehicle})});showAlert('Booking accepted and assigned: '+(r.booking_code||id),'success');await renderOffers()}catch(e){showAlert(e.message)}finally{btn.disabled=false}});
- $$$('[data-reject]').forEach(btn=>btn.onclick=async()=>{if(!confirm('Decline this booking offer?'))return;try{await request('/rest/v1/bookings?id=eq.'+btn.dataset.reject,{method:'PATCH',body:JSON.stringify({vendor_acceptance_status:'rejected',status:'booked'})});showAlert('Booking offer declined.','success');await renderOffers()}catch(e){showAlert(e.message)}});
+ $('[data-assign]').forEach(btn=>btn.onclick=async()=>{const id=btn.dataset.assign,driver=$('[data-driver="'+id+'"]').value,vehicle=$('[data-vehicle="'+id+'"]').value;btn.disabled=true;try{const r=await request('/rest/v1/rpc/vendor_assign_booking',{method:'POST',body:JSON.stringify({p_booking_id:id,p_driver_id:driver,p_vehicle_id:vehicle})});showAlert('Booking accepted and assigned: '+(r.booking_code||id),'success');await renderOffers()}catch(e){showAlert(e.message)}finally{btn.disabled=false}});
+ $('[data-reject]').forEach(btn=>btn.onclick=async()=>{if(!confirm('Decline this booking offer?'))return;try{await request('/rest/v1/bookings?id=eq.'+btn.dataset.reject,{method:'PATCH',body:JSON.stringify({vendor_acceptance_status:'rejected',status:'booked'})});showAlert('Booking offer declined.','success');await renderOffers()}catch(e){showAlert(e.message)}});
 }
 async function renderFleet(){
  await loadVendorData();
