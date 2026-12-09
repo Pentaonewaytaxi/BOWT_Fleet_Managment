@@ -24,7 +24,7 @@ async function loadNotifications(){
 async function loadVendorData(){
  const id=vendorState.vendor.id;
  const [bookings,drivers,vehicles]=await Promise.all([
-  request('/rest/v1/bookings?select=id,booking_code,service_type,pickup_at,pickup_city,pickup_location,drop_city,drop_location,customer_name,customer_mobile,status,vendor_acceptance_status,assigned_driver_id,assigned_vendor_vehicle_id,supplier_payable,estimated_income&assigned_vendor_id=eq.'+id+'&order=pickup_at.desc&limit=250'),
+  window.requestAll('/rest/v1/bookings?select=id,booking_code,service_type,pickup_at,pickup_city,pickup_location,drop_city,drop_location,customer_name,customer_mobile,status,vendor_acceptance_status,assigned_driver_id,assigned_vendor_vehicle_id,supplier_payable,estimated_income&assigned_vendor_id=eq.'+id+'&order=pickup_at.desc'),
   request('/rest/v1/profiles?select=user_id,full_name,mobile,registration_status,is_active,driving_license_expiry&vendor_id=eq.'+id+'&role=eq.driver&order=full_name.asc'),
   request('/rest/v1/vehicles?select=id,vehicle_name,vehicle_number,vehicle_type,is_active,approval_status,insurance_expiry,permit_expiry&vendor_id=eq.'+id+'&order=vehicle_name.asc')
  ]);
