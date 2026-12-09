@@ -21,6 +21,7 @@
 - Admin expense review inbox for trip expenses and fuel/FASTag entries.
 - Driver collection report remains pending until Admin verifies the payment; verification updates the booking's actual collected amount.
 - Admin accounts/settlements screen and Driver/Vendor ledger views.
+- All Bookings now has an Open Details action. The booking detail page aggregates booking, driver, vehicle, vendor, booking financial terms, trip expenses, fuel/FASTag logs, payments, driver settlements and booking-linked ledger entries, with posted debit/credit balance check.
 - Idempotent party-ledger posting for booking accruals, verified payments, driver settlements and approved trip/fuel expenses.
 - Booking accruals remain pending until trip completion. Cancellation reverses booking accruals while preserving real payments and expenses for refund/recovery.
 - Driver collection RPC's privileged implementation is held in the non-exposed private schema; the public RPC wrapper is SECURITY INVOKER.
@@ -63,9 +64,11 @@ The same vendor-payable scenario was also verified with a manually entered exter
 - Test rows were rolled back.
 
 ## Current deployment
+- Latest main commit includes the booking detail module and navigation.
+- Latest preview: https://bowt-fleet-management-3b18bpu4b-pentaonewaytaxi.vercel.app
 - GitHub repository: https://github.com/Pentaonewaytaxi/BOWT_Fleet_Managment
-- Development branch: `feature/unified-role-app`.
-- Pull request: https://github.com/Pentaonewaytaxi/BOWT_Fleet_Managment/pull/1 (kept Draft while acceptance work continues).
+- Active development branch: `main`.
+- Previous Draft PR remains historical; new changes are committed directly to `main` as requested.
 - Supabase project ref: `ljhxfajcgrsdnzvxtdfk`, Mumbai region.
 - Supabase migrations through `20261209110000` are applied.
 - Edge Functions `partner-register`, `admin-create-driver` and `admin-review-partner` are deployed and ACTIVE.
@@ -73,10 +76,12 @@ The same vendor-payable scenario was also verified with a manually entered exter
 - GitHub Actions syntax/PWA checks pass on the latest development commit.
 
 ## Remaining before production sign-off
-1. Background push notifications when the PWA is closed require Web Push/VAPID credentials and real Android/iOS device testing. Current in-app notifications and browser alerts require the app to be open.
-2. Enable Supabase Auth leaked-password protection in the Auth security settings.
-3. Run real-user acceptance tests for Driver/Vendor registration, document uploads, approval, dispatch, expense receipts, payment verification, settlement and reversal.
-4. Test install/update/offline behavior and camera/file upload on supported Android devices; verify iOS PWA limitations separately.
-5. Tally export, FASTag/NETC reconciliation, maps routing, payment gateway integrations and production live-location monitoring need separate requirements/credentials and acceptance tests.
+1. The commercial model still needs a second independent supplier party and settlement leg for bookings where both a booking-source Vendor and a different market Supplier participate. The current single vendor-settlement party cannot correctly represent every one of the owner's four collection scenarios yet. Do not sign off these dual-party cases until the second leg is implemented and scenario-tested.
+2. The booking form's commission field is currently hidden and defaults to zero; auto-margin is calculated, but commission payable to a named vendor/supplier is not yet fully auto-derived for all four scenarios. This must be completed before real-world accounting sign-off.
+3. Background push notifications when the PWA is closed require Web Push/VAPID credentials and real Android/iOS device testing. Current in-app notifications and browser alerts require the app to be open.
+4. Enable Supabase Auth leaked-password protection in the Auth security settings.
+5. Run real-user acceptance tests for Driver/Vendor registration, document uploads, approval, dispatch, expense receipts, payment verification, settlement and reversal.
+6. Test install/update/offline behavior and camera/file upload on supported Android devices; verify iOS PWA limitations separately.
+7. Tally export, FASTag/NETC reconciliation, maps routing, payment gateway integrations and production live-location monitoring need separate requirements/credentials and acceptance tests.
 
 The app is a live development preview, not yet declared production-complete. Do not enter real customer trips until the owner completes the acceptance checks and approves production release.
