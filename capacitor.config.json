@@ -1,0 +1,11 @@
+{
+  "appId": "com.bowt.fleet",
+  "appName": "BOWT Fleet Management",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}
