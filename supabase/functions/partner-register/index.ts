@@ -16,7 +16,7 @@ Deno.serve(async(req:Request)=>{
   const body=await req.json(),action=String(body.action??"self_register");
   let role=String(body.role??""),vendorId:string|null=null;
   if(action==="admin_update_party_roles"){
-   const token=(req.headers.get("Authorization")??"").replace(/^Bearer\\s+/i,"");
+   const token=(req.headers.get("Authorization")??"").replace(/^Bearer\s+/i,"");
    if(!token)return reply({error:"Admin login required."},401);
    const userClient=createClient(url,publishable,{auth:{persistSession:false,autoRefreshToken:false},global:{headers:{Authorization:"Bearer "+token}}});
    const {data:authData,error:authError}=await userClient.auth.getUser(token);
@@ -29,9 +29,10 @@ Deno.serve(async(req:Request)=>{
    const {error:updateError}=await admin.from("vendors").update({party_roles:roles}).eq("id",partyId);
    if(updateError)return reply({error:updateError.message},400);
    if(party.user_id){
-    const selectedRole=roles.length===1?roles[0]:(["vendor","supplier"].includes(String((await admin.auth.admin.getUserById(party.user_id)).data.user?.app_metadata?.role))?String((await admin.auth.admin.getUserById(party.user_id)).data.user?.app_metadata?.role):"vendor");
     const {data:userData,error:userError}=await admin.auth.admin.getUserById(party.user_id);
     if(userError||!userData.user)return reply({error:userError?.message??"Linked user not found."},400);
+    const currentRole=String(userData.user.app_metadata?.role??"vendor");
+    const selectedRole=roles.length===1?roles[0]:(["vendor","supplier"].includes(currentRole)?currentRole:"vendor");
     const {error:authUpdateError}=await admin.auth.admin.updateUserById(party.user_id,{app_metadata:{...userData.user.app_metadata,role:selectedRole}});
     if(authUpdateError)return reply({error:authUpdateError.message},400);
     const {error:profileUpdateError}=await admin.from("profiles").update({role:selectedRole}).eq("user_id",party.user_id);
