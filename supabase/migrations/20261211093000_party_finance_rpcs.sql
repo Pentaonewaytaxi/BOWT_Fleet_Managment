@@ -129,7 +129,7 @@ create or replace function public.admin_save_round_trip_pricing(
   p_effective_from date default current_date
 ) returns uuid
 language plpgsql security definer set search_path = ''
-as $
+as $$
 declare v_id uuid; v_type text:=nullif(btrim(p_vehicle_type),'');
 begin
   if auth.uid() is null or not private.is_admin() then raise exception 'Admin access required.'; end if;
@@ -153,7 +153,7 @@ begin
   returning id into v_id;
   return v_id;
 end;
-$;
+$$;
 revoke all on function public.admin_save_round_trip_pricing(text,numeric,numeric,numeric,numeric,boolean,boolean,boolean,date) from public;
 grant execute on function public.admin_save_round_trip_pricing(text,numeric,numeric,numeric,numeric,boolean,boolean,boolean,date) to authenticated;
 
