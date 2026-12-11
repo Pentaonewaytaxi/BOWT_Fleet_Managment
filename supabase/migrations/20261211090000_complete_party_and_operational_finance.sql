@@ -60,6 +60,25 @@ begin
 end;
 $$;
 
+-- Every party master row gets exactly one unified ledger account, including legacy parties.
+insert into public.ledger_accounts(party_type,party_id,display_name,mobile)
+select 'vendor',v.id,v.name,v.mobile from public.vendors v
+where not exists(select 1 from public.ledger_accounts a where a.party_id=v.id)
+on conflict(party_id) where party_id is not null do nothing;
+
+create or replace function private.ensure_vendor_party_ledger()
+returns trigger language plpgsql security definer set search_path = ''
+as $
+begin
+  perform private.ensure_ledger_account('vendor',new.id,new.name,new.mobile);
+  return new;
+end;
+$;
+drop trigger if exists vendors_auto_create_party_ledger on public.vendors;
+create trigger vendors_auto_create_party_ledger
+after insert or update of name,mobile,party_roles on public.vendors
+for each row execute function private.ensure_vendor_party_ledger();
+
 -- Separate booking legs allow a vendor booking and a market supplier to settle independently.
 create table if not exists public.booking_settlement_legs (
   id uuid primary key default gen_random_uuid(),
