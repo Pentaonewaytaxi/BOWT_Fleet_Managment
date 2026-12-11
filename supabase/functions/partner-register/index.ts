@@ -33,11 +33,12 @@ Deno.serve(async(req:Request)=>{
   if(createError||!created.user)return reply({error:createError?.message??"Could not create account."},400);
   let createdVendorId=vendorId;
   let existingVendorBefore:Record<string,unknown>|null=null;
-  if(role==="vendor"){
-   const {data:existingVendor,error:existingVendorError}=await admin.from("vendors").select("id,user_id,name,business_name,mobile,email,address,is_active,verification_status,notes").eq("mobile",mobile).maybeSingle();
+  if(role==="vendor"||role==="supplier"){
+   const {data:existingVendor,error:existingVendorError}=await admin.from("vendors").select("id,user_id,name,business_name,mobile,email,address,is_active,verification_status,notes,party_roles").eq("mobile",mobile).maybeSingle();
    if(existingVendorError){await admin.auth.admin.deleteUser(created.user.id);return reply({error:existingVendorError.message},400);}
    if(existingVendor?.user_id){await admin.auth.admin.deleteUser(created.user.id);return reply({error:"This vendor mobile number is already linked to a BOWT account."},409);}
-   const roles=[...new Set([...(existingVendor?.party_roles??[]),role])];\n   const vendorValues={user_id:created.user.id,name:fullName,business_name:String(body.business_name??fullName).trim(),mobile,email:body.email?String(body.email).trim():null,address:body.address?String(body.address).trim():null,is_active:false,verification_status:"pending",party_roles:roles};
+   const roles=[...new Set([...(existingVendor?.party_roles??[]),role])];
+   const vendorValues={user_id:created.user.id,name:fullName,business_name:String(body.business_name??fullName).trim(),mobile,email:body.email?String(body.email).trim():null,address:body.address?String(body.address).trim():null,is_active:false,verification_status:"pending",party_roles:roles};
    if(existingVendor){
     existingVendorBefore=existingVendor;
     const {data:v,error:ve}=await admin.from("vendors").update(vendorValues).eq("id",existingVendor.id).select("id").single();
