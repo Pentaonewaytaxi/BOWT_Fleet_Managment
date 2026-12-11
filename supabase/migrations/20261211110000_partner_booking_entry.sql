@@ -57,6 +57,15 @@ begin
     coalesce(nullif(p_payload->>'payment_mode',''),'cash'),'none','booked',v_driver,'accepted',
     nullif(btrim(p_payload->>'notes'),''))
   returning id,booking_code into v_booking_id,v_booking_code;
+  insert into public.booking_financials(
+    booking_id,customer_id,owner_agreed_income,customer_fare,customer_amount_reported,
+    customer_amount_collected,customer_collection_mode,collection_holder,
+    vendor_settlement_direction,vendor_settlement_amount,driver_collection_required,
+    collection_status,payment_instruction,financial_review_status
+  ) values(
+    v_booking_id,v_customer_id,0,0,0,0,coalesce(nullif(p_payload->>'payment_mode',''),'cash'),
+    'none','none',0,false,'pending','Awaiting Admin commercial terms and settlement instructions.','pending'
+  );
   for v_stop in select value from jsonb_array_elements(coalesce(p_payload->'visit_locations','[]'::jsonb))
   loop
     v_order:=v_order+1;
