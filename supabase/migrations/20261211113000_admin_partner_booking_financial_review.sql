@@ -40,6 +40,7 @@ begin
   v_vendor_id:=v_booking.vendor_id;
   v_supplier_id:=coalesce(p_supplier_party_id,v_booking.assigned_vendor_id);
   if v_booking.booking_source='vendor' and v_vendor_id is null then raise exception 'Vendor party is missing.'; end if;
+  if v_booking.booking_source='vendor' and not exists(select 1 from public.vendors where id=v_vendor_id and 'vendor'=any(party_roles)) then raise exception 'Booking party is not registered as a Vendor.'; end if;
   if v_booking.vehicle_source='market' then
     if v_supplier_id is null then raise exception 'Select a Supplier party for the market vehicle.'; end if;
     if not exists(select 1 from public.vendors where id=v_supplier_id and 'supplier'=any(party_roles)) then
@@ -94,7 +95,8 @@ begin
       else 'Follow the collection instruction recorded by BOWT Admin.' end;
   end if;
 
-  update public.bookings set customer_cash_to_collect=coalesce(p_customer_cash_to_collect,0),
+  update public.bookings set assigned_vendor_id=case when v_booking.vehicle_source='market' then v_supplier_id else null end,
+    customer_cash_to_collect=coalesce(p_customer_cash_to_collect,0),
     payment_mode=p_payment_mode,collection_holder=p_collection_holder,
     commission_payable=v_commission,vendor_receivable=case when p_collection_holder='vendor' then coalesce(p_vendor_amount,0) else 0 end,
     supplier_payable=coalesce(p_supplier_amount,0),estimated_income=v_owner_income
