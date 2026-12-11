@@ -40,11 +40,11 @@ begin
   v_vendor_id:=v_booking.vendor_id;
   v_supplier_id:=coalesce(p_supplier_party_id,v_booking.assigned_vendor_id);
   if v_booking.booking_source='vendor' and v_vendor_id is null then raise exception 'Vendor party is missing.'; end if;
-  if v_booking.booking_source='vendor' and not exists(select 1 from public.vendors where id=v_vendor_id and 'vendor'=any(party_roles)) then raise exception 'Booking party is not registered as a Vendor.'; end if;
+  if v_booking.booking_source='vendor' and not exists(select 1 from public.vendors where id=v_vendor_id and is_active and verification_status='approved' and 'vendor'=any(party_roles)) then raise exception 'Booking party must be an active approved Vendor.'; end if;
   if v_booking.vehicle_source='market' then
     if v_supplier_id is null then raise exception 'Select a Supplier party for the market vehicle.'; end if;
-    if not exists(select 1 from public.vendors where id=v_supplier_id and 'supplier'=any(party_roles)) then
-      raise exception 'Selected party is not registered as a Supplier.';
+    if not exists(select 1 from public.vendors where id=v_supplier_id and is_active and verification_status='approved' and 'supplier'=any(party_roles)) then
+      raise exception 'Selected party must be an active approved Supplier.';
     end if;
   end if;
 
