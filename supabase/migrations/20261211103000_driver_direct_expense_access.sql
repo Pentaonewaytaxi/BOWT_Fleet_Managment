@@ -1,4 +1,5 @@
 -- Driver can record an expense during general duty, not only while assigned to a booking.
+alter table public.expenses alter column booking_id drop not null;
 alter table public.fuel_logs alter column booking_id drop not null;
 
 drop policy if exists "insert admin or own assigned expenses" on public.expenses;
