@@ -22,8 +22,8 @@ begin
   v_is_admin:=private.is_admin();
   select * into v_party from public.vendors where id=p_party_id;
   if not found then raise exception 'Party not found.'; end if;
-  if not v_is_admin and v_party.user_id is distinct from v_uid then
-    raise exception 'You may create notes only for your own party account.';
+  if not v_is_admin and (v_party.user_id is distinct from v_uid or not v_party.is_active or v_party.verification_status<>'approved') then
+    raise exception 'You may create notes only for your own approved active party account.';
   end if;
   if p_booking_id is not null and not exists(select 1 from public.bookings where id=p_booking_id) then
     raise exception 'Booking not found.';
@@ -64,6 +64,7 @@ begin
   if not exists(select 1 from public.bookings where id=p_booking_id) then raise exception 'Booking not found.'; end if;
   select * into v_party from public.vendors where id=p_party_id;
   if not found then raise exception 'Party not found.'; end if;
+  if not v_party.is_active or v_party.verification_status<>'approved' then raise exception 'Settlement party must be active and approved.'; end if;
   if not (p_party_role=any(v_party.party_roles)) then raise exception 'Party is not registered for the selected role.'; end if;
   select case when status='completed' then 'posted' else 'pending' end into v_status from public.bookings where id=p_booking_id;
   insert into public.booking_settlement_legs(booking_id,party_id,party_role,direction,amount,description,status,created_by,source_key)
