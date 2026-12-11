@@ -76,12 +76,12 @@ on conflict(party_id) where party_id is not null do nothing;
 
 create or replace function private.ensure_vendor_party_ledger()
 returns trigger language plpgsql security definer set search_path = ''
-as $
+as $$
 begin
   perform private.ensure_ledger_account('vendor',new.id,new.name,new.mobile);
   return new;
 end;
-$;
+$$;
 drop trigger if exists vendors_auto_create_party_ledger on public.vendors;
 create trigger vendors_auto_create_party_ledger
 after insert or update of name,mobile,party_roles on public.vendors
