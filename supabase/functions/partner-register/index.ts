@@ -51,7 +51,7 @@ Deno.serve(async(req:Request)=>{
    }
   }
   const {error:profileError}=await admin.from("profiles").insert({user_id:created.user.id,full_name:fullName,mobile,role,vendor_id:createdVendorId,is_active:false,registration_status:"pending",address:body.address??null,driving_license_number:body.driving_license_number??null,driving_license_expiry:body.driving_license_expiry||null,pay_basis:body.pay_basis==="fixed_salary"?"fixed_salary":"booking",monthly_salary:Number(body.monthly_salary??0),daily_allowance:Number(body.daily_allowance??300)});
-  if(profileError){if((role==="vendor"||role==="supplier")&&createdVendorId){if(existingVendorBefore)await admin.from("vendors").update(existingVendorBefore).eq("id",createdVendorId);else await admin.from("vendors").delete().eq("id",createdVendorId)}await admin.auth.admin.deleteUser(created.user.id);return reply({error:"Profile could not be saved: "+profileError.message},400);}
+  if(profileError){if((role==="vendor"||role==="supplier")&&createdVendorId){if(existingVendorBefore)await admin.from("vendors").update(existingVendorBefore).eq("id",createdVendorId);else {await admin.from("ledger_accounts").delete().eq("party_id",createdVendorId);await admin.from("vendors").delete().eq("id",createdVendorId)}}await admin.auth.admin.deleteUser(created.user.id);return reply({error:"Profile could not be saved: "+profileError.message},400);}
   return reply({success:true,role,registration_status:"pending",message:"Registration submitted. BOWT Admin approval is required before login."},201);
  }catch(e){return reply({error:e instanceof Error?e.message:"Unexpected error."},400);}
 });
