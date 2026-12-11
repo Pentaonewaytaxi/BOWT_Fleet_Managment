@@ -31,6 +31,13 @@ begin
   if new.customer_amount_reported+new.customer_amount_collected>new.customer_fare and new.customer_fare>0 then
     raise exception 'Reported and verified customer collection cannot exceed the customer fare.';
   end if;
+  if v_booking.booking_source='vendor' and v_booking.vehicle_source='own' and new.vendor_settlement_party_id is not null then
+    select v.id,v.is_active,v.verification_status,v.party_roles into v_party
+      from public.vendors v where v.id=new.vendor_settlement_party_id;
+    if not found or not v_party.is_active or v_party.verification_status<>'approved' or not ('vendor'=any(v_party.party_roles)) then
+      raise exception 'Vendor booking party must be an active approved Vendor.';
+    end if;
+  end if;
   if new.vendor_settlement_direction<>'none' then
     if new.vendor_settlement_party_id is null or new.vendor_settlement_amount<=0 then
       raise exception 'Party settlement requires a registered party and a positive amount.';
