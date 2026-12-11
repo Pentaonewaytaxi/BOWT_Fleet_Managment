@@ -128,6 +128,7 @@ declare
   v_owner_income numeric; v_commission numeric:=0; v_settlement_party uuid;
   v_direction text:='none'; v_settlement_amount numeric:=0; v_instruction text;
   v_assigned_vendor_id uuid; v_financial_party uuid; v_status text;
+  v_trip_days numeric; v_trip_km numeric; v_nights integer:=0; v_round_trip_type text; v_round_trip_estimate numeric:=0;
 begin
   if auth.uid() is null then raise exception 'Authentication required.'; end if;
   if coalesce(auth.jwt()->'app_metadata'->>'role','')<>'admin' then raise exception 'Only Admin can create office bookings.'; end if;
@@ -181,6 +182,14 @@ begin
   if v_holder='supplier' and p_payload->>'vehicle_source'<>'market' then raise exception 'Supplier collection requires a market vehicle.'; end if;
   if v_holder='vendor' and p_payload->>'booking_source'<>'vendor' then raise exception 'Vendor collection requires a vendor booking.'; end if;
 
+  if p_payload->>'service_type'='return_trip' then
+    v_trip_days:=nullif(p_payload->>'trip_days','')::numeric;
+    v_trip_km:=nullif(p_payload->>'estimated_trip_km','')::numeric;
+    v_nights:=coalesce(nullif(p_payload->>'night_count','')::integer,0);
+    v_round_trip_type:=coalesce(nullif(btrim(p_payload->>'round_trip_vehicle_type'),''),'Sedan');
+    v_round_trip_estimate:=private.calculate_round_trip_estimate(v_round_trip_type,v_trip_days,v_trip_km,v_nights,
+      (p_payload->>'pickup_at')::timestamptz::date);
+  end if;
   v_driver_id:=nullif(p_payload->>'assigned_driver_id','')::uuid;
   if v_driver_id is not null and not exists(select 1 from public.profiles p where p.user_id=v_driver_id and p.role='driver' and p.is_active and p.registration_status='approved') then
     raise exception 'Choose an approved active driver.';
@@ -223,7 +232,7 @@ begin
   insert into public.bookings(created_by,booking_source,vehicle_source,service_type,pickup_at,pickup_location,pickup_map_url,pickup_city,
     customer_id,customer_name,customer_mobile,drop_location,drop_city,visit_locations,rental_hours,rental_km_limit,
     vehicle_id,market_vehicle_details,vendor_id,vendor_name_snapshot,vendor_mobile_snapshot,assigned_vendor_id,
-    payment_mode,customer_cash_to_collect,commission_payable,booking_cost_to_us,vendor_receivable,supplier_payable,
+    trip_days,estimated_trip_km,night_count,round_trip_vehicle_type,round_trip_estimate,payment_mode,customer_cash_to_collect,commission_payable,booking_cost_to_us,vendor_receivable,supplier_payable,
     estimated_income,collection_holder,notes,assigned_driver_id)
   values(auth.uid(),p_payload->>'booking_source',p_payload->>'vehicle_source',p_payload->>'service_type',
     (p_payload->>'pickup_at')::timestamptz,nullif(btrim(p_payload->>'pickup_location'),''),nullif(btrim(p_payload->>'pickup_map_url'),''),
@@ -233,7 +242,7 @@ begin
     nullif(p_payload->>'vehicle_id','')::uuid,nullif(btrim(p_payload->>'market_vehicle_details'),''),
     v_vendor_id,case when v_vendor_id is not null then (select name from public.vendors where id=v_vendor_id) when v_supplier_id is not null then (select name from public.vendors where id=v_supplier_id) else 'Own' end,
     case when v_vendor_id is not null then (select mobile from public.vendors where id=v_vendor_id) when v_supplier_id is not null then (select mobile from public.vendors where id=v_supplier_id) else null end,
-    v_assigned_vendor_id,p_payload->>'payment_mode',coalesce(nullif(p_payload->>'customer_cash_to_collect','')::numeric,0),
+    v_assigned_vendor_id,v_trip_days,v_trip_km,v_nights,v_round_trip_type,v_round_trip_estimate,p_payload->>'payment_mode',coalesce(nullif(p_payload->>'customer_cash_to_collect','')::numeric,0),
     v_commission,coalesce(nullif(p_payload->>'booking_cost_to_us','')::numeric,0),
     case when v_holder='vendor' then v_vendor_amount else 0 end,v_supplier_amount,v_owner_income,v_holder,
     nullif(btrim(p_payload->>'notes'),''),v_driver_id)
@@ -280,7 +289,7 @@ begin
       perform public.admin_record_booking_settlement_leg(v_booking_id,v_supplier_id,'supplier','payable_to_party',v_supplier_amount,'Supplier amount payable · '||v_booking_code);
     end if;
   end if;
-  return jsonb_build_object('id',v_booking_id,'booking_code',v_booking_code);
+  return jsonb_build_object('id',v_booking_id,'booking_code',v_booking_code,'round_trip_estimate',v_round_trip_estimate);
 end;
 $$;
 
