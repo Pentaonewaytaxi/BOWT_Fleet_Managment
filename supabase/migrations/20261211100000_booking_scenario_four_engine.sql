@@ -11,6 +11,7 @@ begin
 
   -- Scenario 4 is intentionally represented by two independent settlement legs.
   if v_booking.booking_source='vendor' and v_booking.vehicle_source='market' then
+    if new.customer_fare=0 and new.financial_review_status='pending' and new.vendor_settlement_direction='none' then return new; end if;
     if new.vendor_settlement_direction<>'none' or new.vendor_settlement_party_id is not null
        or new.owner_agreed_income<>0 or new.commission_payable<>0 then
       raise exception 'Scenario 4 must be posted through separate Vendor and Supplier settlement legs.';
