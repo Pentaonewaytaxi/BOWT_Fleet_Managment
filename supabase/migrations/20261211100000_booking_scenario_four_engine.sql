@@ -135,7 +135,7 @@ begin
   if p_payload->>'booking_source' not in ('own','vendor') or p_payload->>'vehicle_source' not in ('own','market') then raise exception 'Invalid booking source.';
   end if;
   if p_payload->>'service_type' not in ('local_pickup_drop','local_rental','one_way_drop','return_trip') then raise exception 'Invalid service type.'; end if;
-  if p_payload->>'service_type' in ('local_pickup_drop','one_way_drop') and nullif(btrim(coalesce(p_payload->>'drop_location',p_payload->>'drop_city','')),'') is null then raise exception 'Drop City / Location is required.'; end if;
+  if p_payload->>'service_type' in ('local_pickup_drop','one_way_drop') and coalesce(nullif(btrim(p_payload->>'drop_location'),''),nullif(btrim(p_payload->>'drop_city'),'')) is null then raise exception 'Drop City / Location is required.'; end if;
   v_customer_fare:=coalesce(nullif(p_payload->>'customer_fare','')::numeric,0);
   v_supplier_amount:=coalesce(nullif(p_payload->>'supplier_payable','')::numeric,0);
   v_vendor_amount:=coalesce(nullif(p_payload->>'vendor_amount','')::numeric,0);
