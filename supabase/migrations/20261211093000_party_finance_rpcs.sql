@@ -28,6 +28,9 @@ begin
   if p_booking_id is not null and not exists(select 1 from public.bookings where id=p_booking_id) then
     raise exception 'Booking not found.';
   end if;
+  if p_booking_id is not null and not v_is_admin and not exists(
+    select 1 from public.bookings where id=p_booking_id and (vendor_id=p_party_id or assigned_vendor_id=p_party_id)
+  ) then raise exception 'You may attach a note only to a booking linked to your party.'; end if;
   v_number:='BOWT-'||case p_adjustment_type when 'debit_note' then 'DN' when 'credit_note' then 'CN' else 'ADJ' end
     ||'-'||to_char(coalesce(p_entry_date,current_date),'YYYYMMDD')||'-'||upper(substr(replace(gen_random_uuid()::text,'-',''),1,8));
   insert into public.party_adjustments(party_id,adjustment_type,amount,direction,booking_id,note_number,description,reference,entry_date,recorded_by)
