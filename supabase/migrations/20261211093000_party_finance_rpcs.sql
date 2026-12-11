@@ -113,6 +113,46 @@ grant execute on function public.record_party_adjustment(uuid,text,numeric,text,
 grant execute on function public.admin_record_booking_settlement_leg(uuid,uuid,text,text,numeric,text) to authenticated;
 grant execute on function public.partner_submit_payment(numeric,text,text,uuid) to authenticated;
 
+create or replace function public.admin_save_round_trip_pricing(
+  p_vehicle_type text,
+  p_minimum_km_per_day numeric,
+  p_rate_per_km numeric,
+  p_driver_food_per_day numeric,
+  p_night_allowance numeric,
+  p_toll_extra boolean default true,
+  p_parking_extra boolean default true,
+  p_permit_extra boolean default true,
+  p_effective_from date default current_date
+) returns uuid
+language plpgsql security definer set search_path = ''
+as $
+declare v_id uuid; v_type text:=nullif(btrim(p_vehicle_type),'');
+begin
+  if auth.uid() is null or not private.is_admin() then raise exception 'Admin access required.'; end if;
+  if v_type is null then raise exception 'Vehicle type is required.'; end if;
+  if p_minimum_km_per_day<=0 or p_rate_per_km<0 or p_driver_food_per_day<0 or p_night_allowance<0 then
+    raise exception 'Pricing values must be non-negative and minimum KM must be greater than zero.';
+  end if;
+  update public.round_trip_pricing set is_active=false,
+    effective_to=least(coalesce(effective_to,p_effective_from-1),p_effective_from-1)
+  where vehicle_type=v_type and is_active and effective_from<p_effective_from;
+  insert into public.round_trip_pricing(vehicle_type,minimum_km_per_day,rate_per_km,driver_food_per_day,
+    night_allowance,toll_extra,parking_extra,permit_extra,effective_from,is_active,created_by)
+  values(v_type,p_minimum_km_per_day,p_rate_per_km,p_driver_food_per_day,p_night_allowance,
+    coalesce(p_toll_extra,true),coalesce(p_parking_extra,true),coalesce(p_permit_extra,true),
+    coalesce(p_effective_from,current_date),true,auth.uid())
+  on conflict(vehicle_type,effective_from) do update set
+    minimum_km_per_day=excluded.minimum_km_per_day,rate_per_km=excluded.rate_per_km,
+    driver_food_per_day=excluded.driver_food_per_day,night_allowance=excluded.night_allowance,
+    toll_extra=excluded.toll_extra,parking_extra=excluded.parking_extra,permit_extra=excluded.permit_extra,
+    is_active=true,created_by=excluded.created_by
+  returning id into v_id;
+  return v_id;
+end;
+$;
+revoke all on function public.admin_save_round_trip_pricing(text,numeric,numeric,numeric,numeric,boolean,boolean,boolean,date) from public;
+grant execute on function public.admin_save_round_trip_pricing(text,numeric,numeric,numeric,numeric,boolean,boolean,boolean,date) to authenticated;
+
 -- Only Admin may inspect all notes and settlement legs. Partners can see their own posted ledger
 -- and submit remittances through the guarded RPC above.
 drop policy if exists "admin reads booking settlement legs" on public.booking_settlement_legs;
