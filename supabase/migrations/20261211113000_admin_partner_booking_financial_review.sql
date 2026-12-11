@@ -98,8 +98,12 @@ begin
   update public.bookings set assigned_vendor_id=case when v_booking.vehicle_source='market' then v_supplier_id else null end,
     customer_cash_to_collect=coalesce(p_customer_cash_to_collect,0),
     payment_mode=p_payment_mode,collection_holder=p_collection_holder,
-    commission_payable=v_commission,vendor_receivable=case when p_collection_holder='vendor' then coalesce(p_vendor_amount,0) else 0 end,
-    supplier_payable=coalesce(p_supplier_amount,0),estimated_income=v_owner_income
+    commission_payable=v_commission,
+    vendor_receivable=case when p_collection_holder='vendor' then coalesce(p_vendor_amount,0)
+      when v_booking.booking_source='vendor' and v_booking.vehicle_source='market' and p_collection_holder='none' then coalesce(p_vendor_amount,0)
+      when v_booking.booking_source='vendor' and v_booking.vehicle_source='market' and p_collection_holder='supplier' then greatest(coalesce(p_vendor_amount,0)-p_customer_fare,0) else 0 end,
+    supplier_payable=case when p_collection_holder='supplier' then greatest(coalesce(p_supplier_amount,0)-p_customer_fare,0) else coalesce(p_supplier_amount,0) end,
+    estimated_income=v_owner_income
   where id=p_booking_id;
 
   update public.booking_financials set
