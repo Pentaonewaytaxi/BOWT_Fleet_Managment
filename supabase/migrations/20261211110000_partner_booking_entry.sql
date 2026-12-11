@@ -28,6 +28,7 @@ begin
     v_round_trip_estimate:=private.calculate_round_trip_estimate(v_round_trip_type,v_trip_days,v_trip_km,v_nights,
       (p_payload->>'pickup_at')::timestamptz::date);
   end if;
+  if v_service in ('local_pickup_drop','one_way_drop') and coalesce(nullif(btrim(p_payload->>'drop_location'),''),nullif(btrim(p_payload->>'drop_city'),'')) is null then raise exception 'Drop City / Location is required.'; end if;
   if nullif(btrim(p_payload->>'customer_name'),'') is null or nullif(btrim(p_payload->>'customer_mobile'),'') is null then
     raise exception 'Customer name and mobile are required.';
   end if;
@@ -56,7 +57,7 @@ begin
   values(v_uid,v_booking_source,v_vehicle_source,v_service,(p_payload->>'pickup_at')::timestamptz,
     nullif(btrim(p_payload->>'pickup_location'),''),nullif(btrim(p_payload->>'pickup_city'),''),
     v_customer_id,btrim(p_payload->>'customer_name'),btrim(p_payload->>'customer_mobile'),
-    nullif(btrim(p_payload->>'drop_location'),''),nullif(btrim(p_payload->>'drop_city'),''),
+    coalesce(nullif(btrim(p_payload->>'drop_location'),''),nullif(btrim(p_payload->>'drop_city'),'')),nullif(btrim(p_payload->>'drop_city'),''),
     coalesce(p_payload->'visit_locations','[]'::jsonb),nullif(p_payload->>'rental_hours','')::numeric,
     nullif(p_payload->>'rental_km_limit','')::numeric,
     case when v_vehicle_source='own' then (p_payload->>'vehicle_id')::uuid else null end,
