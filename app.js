@@ -230,14 +230,15 @@ async function renderReportsPage(){
   const completed=await requestAll('/rest/v1/bookings?select=id,booking_code,status,pickup_at&status=eq.completed&pickup_at=gte.'+encodeURIComponent(start)+'&pickup_at=lte.'+encodeURIComponent(end));
   const ids=completed.map(x=>x.id);
   const termChunks=[];for(let i=0;i<ids.length;i+=100)termChunks.push(requestAll('/rest/v1/booking_financials?select=booking_id,owner_agreed_income,vendor_settlement_direction,vendor_settlement_amount&booking_id=in.('+ids.slice(i,i+100).join(',')+')'));
-  const [termParts,approvedExpenses,approvedFuel,driverPay]=await Promise.all([
+  const [termParts,approvedExpenses,approvedFuel,driverPay,settlementParts]=await Promise.all([
    Promise.all(termChunks),
    requestAll('/rest/v1/expenses?select=amount,status,category,incurred_at&status=in.(recorded,approved)&incurred_at=gte.'+encodeURIComponent(start)+'&incurred_at=lte.'+encodeURIComponent(end)),
    requestAll('/rest/v1/fuel_logs?select=amount,status,fuel_type,recorded_at&status=in.(recorded,approved)&recorded_at=gte.'+encodeURIComponent(start)+'&recorded_at=lte.'+encodeURIComponent(end)),
-   requestAll('/rest/v1/driver_settlements?select=amount,direction,created_at&direction=eq.payable_to_driver&created_at=gte.'+encodeURIComponent(start)+'&created_at=lte.'+encodeURIComponent(end))
+   requestAll('/rest/v1/driver_settlements?select=amount,direction,created_at&direction=eq.payable_to_driver&created_at=gte.'+encodeURIComponent(start)+'&created_at=lte.'+encodeURIComponent(end)),
+   ids.length?requestAll('/rest/v1/booking_settlement_legs?select=booking_id,direction,amount,status&booking_id=in.('+ids.join(',')+')&status=eq.posted'):Promise.resolve([])
   ]);const terms=termParts.flat();
-  const revenue=terms.reduce((n,x)=>n+Number(x.owner_agreed_income||0),0),expenseTotal=approvedExpenses.reduce((n,x)=>n+Number(x.amount||0),0)+approvedFuel.reduce((n,x)=>n+Number(x.amount||0),0),driverTotal=driverPay.reduce((n,x)=>n+Number(x.amount||0),0);
-  sheets.push({name:'Profit Summary',rows:[{from_date:from,to_date:to,completed_bookings:completed.length,agreed_trip_income:revenue,driver_payable:driverTotal,approved_expenses:expenseTotal,net_operating_profit:revenue-driverTotal-expenseTotal}]});
+  const revenue=terms.reduce((n,x)=>n+Number(x.owner_agreed_income||0),0),settlementNet=settlementParts.reduce((n,x)=>n+(x.direction==='receivable_from_party'?Number(x.amount||0):-Number(x.amount||0)),0),expenseTotal=approvedExpenses.reduce((n,x)=>n+Number(x.amount||0),0)+approvedFuel.reduce((n,x)=>n+Number(x.amount||0),0),driverTotal=driverPay.reduce((n,x)=>n+Number(x.amount||0),0);
+  sheets.push({name:'Profit Summary',rows:[{from_date:from,to_date:to,completed_bookings:completed.length,agreed_trip_income:revenue,driver_payable:driverTotal,recorded_expenses:expenseTotal,net_operating_profit:revenue-driverTotal-expenseTotal}]});
  }
  if(sheets.every(x=>!x.rows.length))throw Error('આ તારીખમાં કોઈ રેકોર્ડ મળ્યો નથી.');const blob=new Blob([makeExcelWorkbook(sheets)],{type:'application/vnd.ms-excel;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='BOWT_'+kind+'_'+from+'_to_'+to+'.xls';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);showAlert('Excel Report તૈયાર છે.','success')}catch(err){showAlert(err.message)}finally{btn.disabled=false;btn.textContent='Download Excel File'}};
 }
