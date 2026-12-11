@@ -27,7 +27,7 @@ begin
   if p_trip_km is null or p_trip_km<0 then raise exception 'Estimated Trip KM cannot be negative.'; end if;
   if coalesce(p_night_count,0)<0 then raise exception 'Night Count cannot be negative.'; end if;
   select * into v_rate from public.round_trip_pricing
-  where vehicle_type=p_vehicle_type and is_active and effective_from<=coalesce(p_pickup_date,current_date)
+  where vehicle_type=p_vehicle_type and effective_from<=coalesce(p_pickup_date,current_date)
     and (effective_to is null or effective_to>=coalesce(p_pickup_date,current_date))
   order by effective_from desc limit 1;
   if not found then raise exception 'No active Round Trip rate is configured for vehicle class %.',p_vehicle_type; end if;
