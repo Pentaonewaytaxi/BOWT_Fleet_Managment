@@ -7,11 +7,11 @@ alter table public.profiles add constraint profiles_role_check
 
 -- Normalize Indian partner phone numbers to +91XXXXXXXXXX so one mobile maps to one party.
 update public.vendors
-set mobile='+91'||right(regexp_replace(mobile,'\\D','','g'),10)
-where mobile is not null and length(regexp_replace(mobile,'\\D','','g'))>=10;
+set mobile='+91'||right(regexp_replace(mobile,'[^0-9]','','g'),10)
+where mobile is not null and length(regexp_replace(mobile,'[^0-9]','','g'))>=10;
 create unique index if not exists vendors_mobile_normalized_uidx
-  on public.vendors(right(regexp_replace(mobile,'\\D','','g'),10))
-  where mobile is not null and length(regexp_replace(mobile,'\\D','','g'))>=10;
+  on public.vendors(right(regexp_replace(mobile,'[^0-9]','','g'),10))
+  where mobile is not null and length(regexp_replace(mobile,'[^0-9]','','g'))>=10;
 
 -- The same registered party may act as vendor, supplier, or both. Never create a second ledger
 -- account just because the operational role differs.
