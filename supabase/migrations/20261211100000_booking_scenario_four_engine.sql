@@ -145,7 +145,7 @@ begin
       raise exception 'Vendor name and mobile are required.';
     end if;
     insert into public.vendors(name,mobile,party_roles,is_active,verification_status)
-    values(btrim(p_payload->'vendor'->>'name'),btrim(p_payload->'vendor'->>'mobile'),array['vendor']::text[],true,'approved')
+    values(btrim(p_payload->'vendor'->>'name'),'+91'||right(regexp_replace(btrim(p_payload->'vendor'->>'mobile'),'\\D','','g'),10),array['vendor']::text[],true,'approved')
     on conflict(mobile) do update set name=excluded.name,
       party_roles=(select array_agg(distinct r order by r) from unnest(public.vendors.party_roles||excluded.party_roles) r)
     returning id into v_vendor_id;
@@ -160,7 +160,7 @@ begin
         raise exception 'Supplier name and mobile are required for a market vehicle.';
       end if;
       insert into public.vendors(name,mobile,party_roles,is_active,verification_status)
-      values(btrim(p_payload->'supplier'->>'name'),btrim(p_payload->'supplier'->>'mobile'),array['supplier']::text[],true,'approved')
+      values(btrim(p_payload->'supplier'->>'name'),'+91'||right(regexp_replace(btrim(p_payload->'supplier'->>'mobile'),'\\D','','g'),10),array['supplier']::text[],true,'approved')
       on conflict(mobile) do update set name=excluded.name,
         party_roles=(select array_agg(distinct r order by r) from unnest(public.vendors.party_roles||excluded.party_roles) r)
       returning id into v_supplier_id;
