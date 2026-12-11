@@ -294,6 +294,51 @@ using (
   )
 );
 
+-- A booking may have a source Vendor and a different assigned Supplier. Both parties must
+-- be able to see their own side of the same booking; COALESCE would hide one of them.
+drop policy if exists "read bookings by authorized role" on public.bookings;
+create policy "read bookings by authorized role" on public.bookings
+for select to authenticated using (
+  (select private.is_admin())
+  or assigned_driver_id=(select auth.uid())
+  or vendor_id in (select v.id from public.vendors v where v.user_id=(select auth.uid()))
+  or assigned_vendor_id in (select v.id from public.vendors v where v.user_id=(select auth.uid()))
+);
+drop policy if exists "update bookings by admin or assigned vendor" on public.bookings;
+create policy "update bookings by admin or assigned vendor" on public.bookings
+for update to authenticated
+using (
+  (select private.is_admin())
+  or vendor_id in (select v.id from public.vendors v where v.user_id=(select auth.uid()))
+  or assigned_vendor_id in (select v.id from public.vendors v where v.user_id=(select auth.uid()))
+)
+with check (
+  (select private.is_admin())
+  or vendor_id in (select v.id from public.vendors v where v.user_id=(select auth.uid()))
+  or assigned_vendor_id in (select v.id from public.vendors v where v.user_id=(select auth.uid()))
+);
+
+drop policy if exists "read booking financials by authorized role" on public.booking_financials;
+create policy "read booking financials by authorized role" on public.booking_financials
+for select to authenticated using (
+  (select private.is_admin())
+  or exists(select 1 from public.bookings b where b.id=booking_financials.booking_id and b.assigned_driver_id=(select auth.uid()))
+  or vendor_settlement_party_id in (select v.id from public.vendors v where v.user_id=(select auth.uid()))
+  or exists(select 1 from public.bookings b where b.id=booking_financials.booking_id and (
+    b.vendor_id in (select v.id from public.vendors v where v.user_id=(select auth.uid()))
+    or b.assigned_vendor_id in (select v.id from public.vendors v where v.user_id=(select auth.uid()))
+  ))
+);
+
+drop policy if exists "read admin or assigned driver payments" on public.payments;
+create policy "read admin or party payments" on public.payments
+for select to authenticated using (
+  (((select auth.jwt())->'app_metadata'->>'role')='admin')
+  or exists(select 1 from public.bookings b where b.id=payments.booking_id and b.assigned_driver_id=(select auth.uid()))
+  or (party_type in ('vendor','supplier') and party_id in
+      (select v.id from public.vendors v where v.user_id=(select auth.uid())))
+);
+
 -- New workflow tables are private by default; all mutations go through authenticated,
 -- role-checked RPCs in the next application migration.
 alter table public.booking_settlement_legs enable row level security;
