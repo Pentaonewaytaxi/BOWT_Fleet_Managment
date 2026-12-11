@@ -244,7 +244,8 @@ begin
     case when v_vendor_id is not null then (select mobile from public.vendors where id=v_vendor_id) when v_supplier_id is not null then (select mobile from public.vendors where id=v_supplier_id) else null end,
     v_assigned_vendor_id,v_trip_days,v_trip_km,v_nights,v_round_trip_type,v_round_trip_estimate,p_payload->>'payment_mode',coalesce(nullif(p_payload->>'customer_cash_to_collect','')::numeric,0),
     v_commission,coalesce(nullif(p_payload->>'booking_cost_to_us','')::numeric,0),
-    case when v_holder='vendor' then v_vendor_amount else 0 end,v_supplier_amount,v_owner_income,v_holder,
+    case when v_holder='vendor' then v_vendor_amount when p_payload->>'booking_source'='vendor' and p_payload->>'vehicle_source'='market' and v_holder='none' then v_vendor_amount when p_payload->>'booking_source'='vendor' and p_payload->>'vehicle_source'='market' and v_holder='supplier' then greatest(v_vendor_amount-v_customer_fare,0) else 0 end,
+    case when v_holder='supplier' then greatest(v_supplier_amount-v_customer_fare,0) else v_supplier_amount end,v_owner_income,v_holder,
     nullif(btrim(p_payload->>'notes'),''),v_driver_id)
   returning id,booking_code into v_booking_id,v_booking_code;
 
