@@ -15,6 +15,30 @@ Deno.serve(async(req:Request)=>{
   const admin=createClient(url,secret,{auth:{persistSession:false,autoRefreshToken:false}});
   const body=await req.json(),action=String(body.action??"self_register");
   let role=String(body.role??""),vendorId:string|null=null;
+  if(action==="admin_update_party_roles"){
+   const token=(req.headers.get("Authorization")??"").replace(/^Bearer\\s+/i,"");
+   if(!token)return reply({error:"Admin login required."},401);
+   const userClient=createClient(url,publishable,{auth:{persistSession:false,autoRefreshToken:false},global:{headers:{Authorization:"Bearer "+token}}});
+   const {data:authData,error:authError}=await userClient.auth.getUser(token);
+   if(authError||!authData.user||authData.user.app_metadata?.role!=="admin")return reply({error:"Admin access required."},403);
+   const partyId=String(body.party_id??"");
+   const roles=[...new Set((Array.isArray(body.party_roles)?body.party_roles:[]).map((x:unknown)=>String(x)).filter((x:string)=>["vendor","supplier"].includes(x)))];
+   if(!partyId||roles.length<1)return reply({error:"Choose Vendor, Supplier or both roles."},400);
+   const {data:party,error:partyError}=await admin.from("vendors").select("id,user_id,party_roles").eq("id",partyId).maybeSingle();
+   if(partyError||!party)return reply({error:partyError?.message??"Party not found."},404);
+   const {error:updateError}=await admin.from("vendors").update({party_roles:roles}).eq("id",partyId);
+   if(updateError)return reply({error:updateError.message},400);
+   if(party.user_id){
+    const selectedRole=roles.length===1?roles[0]:(["vendor","supplier"].includes(String((await admin.auth.admin.getUserById(party.user_id)).data.user?.app_metadata?.role))?String((await admin.auth.admin.getUserById(party.user_id)).data.user?.app_metadata?.role):"vendor");
+    const {data:userData,error:userError}=await admin.auth.admin.getUserById(party.user_id);
+    if(userError||!userData.user)return reply({error:userError?.message??"Linked user not found."},400);
+    const {error:authUpdateError}=await admin.auth.admin.updateUserById(party.user_id,{app_metadata:{...userData.user.app_metadata,role:selectedRole}});
+    if(authUpdateError)return reply({error:authUpdateError.message},400);
+    const {error:profileUpdateError}=await admin.from("profiles").update({role:selectedRole}).eq("user_id",party.user_id);
+    if(profileUpdateError)return reply({error:profileUpdateError.message},400);
+   }
+   return reply({success:true,party_id:partyId,party_roles:roles});
+  }
   if(action==="vendor_add_driver"){
    const token=(req.headers.get("Authorization")??"").replace(/^Bearer\s+/i,"");
    if(!token)return reply({error:"Vendor login required."},401);
