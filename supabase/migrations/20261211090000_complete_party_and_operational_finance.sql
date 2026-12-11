@@ -149,6 +149,12 @@ create table if not exists public.round_trip_pricing (
 );
 create index if not exists round_trip_pricing_active_idx
   on public.round_trip_pricing(vehicle_type,effective_from desc) where is_active;
+create unique index if not exists round_trip_pricing_vehicle_effective_uidx
+  on public.round_trip_pricing(vehicle_type,effective_from);
+insert into public.round_trip_pricing(vehicle_type,minimum_km_per_day,rate_per_km,driver_food_per_day,night_allowance)
+select 'Sedan',300,10,300,300 where not exists(select 1 from public.round_trip_pricing where vehicle_type='Sedan');
+insert into public.round_trip_pricing(vehicle_type,minimum_km_per_day,rate_per_km,driver_food_per_day,night_allowance)
+select 'SUV',300,11,300,300 where not exists(select 1 from public.round_trip_pricing where vehicle_type='SUV');
 
 -- Driver expenses/fuel are recorded and posted at insert; no Admin approval gate.
 alter table public.expenses drop constraint if exists expenses_status_check;
