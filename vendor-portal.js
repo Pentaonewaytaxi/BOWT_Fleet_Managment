@@ -83,7 +83,7 @@ async function renderTransactions(){
  const entries=accounts.length?await window.requestAll('/rest/v1/ledger_entries?select=id,entry_at,description,debit,credit,status,booking_id&account_id=eq.'+accounts[0].id+'&order=entry_at.desc'): [];
  const balance=entries.filter(x=>x.status==='posted').reduce((n,x)=>n+Number(x.debit||0)-Number(x.credit||0),0);
  const bookingOptions=vendorState.bookings.map(b=>'<option value="'+b.id+'">'+esc(b.booking_code)+' · '+esc((b.pickup_city||'')+' → '+(b.drop_city||''))+'</option>').join('');
- const roleOptions=(vendorState.vendor.party_roles||[]).includes('vendor')?'<option value="own">Own Approved Vehicle</option>':''+((vendorState.vendor.party_roles||[]).includes('supplier')?'<option value="market">Market / Supplier Vehicle</option>':'');
+ const roleOptions=((vendorState.vendor.party_roles||[]).includes('vendor')?'<option value="own">Own Approved Vehicle</option>':'')+((vendorState.vendor.party_roles||[]).includes('supplier')?'<option value="market">Market / Supplier Vehicle</option>':'');
  const vehicleOptions=vendorState.vehicles.filter(v=>v.is_active&&v.approval_status==='approved').map(v=>'<option value="'+v.id+'">'+esc(v.vehicle_name)+' · '+esc(v.vehicle_number)+'</option>').join('');
  const driverOptions=vendorState.drivers.filter(d=>d.is_active&&d.registration_status==='approved').map(d=>'<option value="'+d.user_id+'">'+esc(d.full_name)+' · '+esc(d.mobile)+'</option>').join('');
  const localNow=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16);
