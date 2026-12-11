@@ -261,11 +261,17 @@ begin
 
   if p_payload->>'booking_source'='vendor' and p_payload->>'vehicle_source'='market' then
     if v_holder='supplier' then
-      if v_customer_fare>v_vendor_amount then
-        perform public.admin_record_booking_settlement_leg(v_booking_id,v_vendor_id,'vendor','payable_to_party',v_customer_fare-v_vendor_amount,'Vendor commission payable · '||v_booking_code);
+      v_delta:=abs(v_customer_fare-v_vendor_amount);
+      if v_delta>0 then
+        perform public.admin_record_booking_settlement_leg(v_booking_id,v_vendor_id,'vendor',
+          case when v_customer_fare>v_vendor_amount then 'payable_to_party' else 'receivable_from_party' end,
+          v_delta,'Vendor commission / settlement · '||v_booking_code);
       end if;
-      if v_customer_fare>v_supplier_amount then
-        perform public.admin_record_booking_settlement_leg(v_booking_id,v_supplier_id,'supplier','receivable_from_party',v_customer_fare-v_supplier_amount,'Supplier collection receivable · '||v_booking_code);
+      v_delta:=abs(v_customer_fare-v_supplier_amount);
+      if v_delta>0 then
+        perform public.admin_record_booking_settlement_leg(v_booking_id,v_supplier_id,'supplier',
+          case when v_customer_fare>v_supplier_amount then 'receivable_from_party' else 'payable_to_party' end,
+          v_delta,'Supplier collection settlement · '||v_booking_code);
       end if;
     else
       perform public.admin_record_booking_settlement_leg(v_booking_id,v_vendor_id,'vendor','receivable_from_party',v_vendor_amount,'Vendor amount receivable · '||v_booking_code);
