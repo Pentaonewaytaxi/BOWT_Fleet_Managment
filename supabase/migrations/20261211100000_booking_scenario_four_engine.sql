@@ -4,7 +4,7 @@
 create or replace function private.validate_booking_financial_terms()
 returns trigger language plpgsql security invoker set search_path = ''
 as $$
-declare v_booking public.bookings%rowtype; v_party record; v_payable numeric:=0;
+declare v_booking public.bookings%rowtype; v_party record; v_payable numeric:=0; v_commission numeric:=0;
 begin
   select * into v_booking from public.bookings where id=new.booking_id;
   if v_booking.id is null then raise exception 'Booking not found for financial terms.'; end if;
@@ -22,7 +22,8 @@ begin
     return new;
   end if;
 
-  select coalesce(b.commission_payable,0) into new.commission_payable from public.bookings b where b.id=new.booking_id;
+  select coalesce(b.commission_payable,0) into v_commission from public.bookings b where b.id=new.booking_id;
+  new.commission_payable:=v_commission;
   if new.driver_collection_required and new.customer_fare<=0 then
     raise exception 'Customer Fare is required when the driver must collect payment.';
   end if;
