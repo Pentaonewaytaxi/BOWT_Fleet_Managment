@@ -15,6 +15,31 @@ Deno.serve(async(req:Request)=>{
   const admin=createClient(url,secret,{auth:{persistSession:false,autoRefreshToken:false}});
   const body=await req.json(),action=String(body.action??"self_register");
   let role=String(body.role??""),vendorId:string|null=null;
+  if(action==="admin_update_party_roles"){
+   const token=(req.headers.get("Authorization")??"").replace(/^Bearer\s+/i,"");
+   if(!token)return reply({error:"Admin login required."},401);
+   const userClient=createClient(url,publishable,{auth:{persistSession:false,autoRefreshToken:false},global:{headers:{Authorization:"Bearer "+token}}});
+   const {data:authData,error:authError}=await userClient.auth.getUser(token);
+   if(authError||!authData.user||authData.user.app_metadata?.role!=="admin")return reply({error:"Admin access required."},403);
+   const partyId=String(body.party_id??"");
+   const roles=[...new Set((Array.isArray(body.party_roles)?body.party_roles:[]).map((x:unknown)=>String(x)).filter((x:string)=>["vendor","supplier"].includes(x)))];
+   if(!partyId||roles.length<1)return reply({error:"Choose Vendor, Supplier or both roles."},400);
+   const {data:party,error:partyError}=await admin.from("vendors").select("id,user_id,party_roles").eq("id",partyId).maybeSingle();
+   if(partyError||!party)return reply({error:partyError?.message??"Party not found."},404);
+   const {error:updateError}=await admin.from("vendors").update({party_roles:roles}).eq("id",partyId);
+   if(updateError)return reply({error:updateError.message},400);
+   if(party.user_id){
+    const {data:userData,error:userError}=await admin.auth.admin.getUserById(party.user_id);
+    if(userError||!userData.user)return reply({error:userError?.message??"Linked user not found."},400);
+    const currentRole=String(userData.user.app_metadata?.role??"vendor");
+    const selectedRole=roles.length===1?roles[0]:(["vendor","supplier"].includes(currentRole)?currentRole:"vendor");
+    const {error:authUpdateError}=await admin.auth.admin.updateUserById(party.user_id,{app_metadata:{...userData.user.app_metadata,role:selectedRole}});
+    if(authUpdateError)return reply({error:authUpdateError.message},400);
+    const {error:profileUpdateError}=await admin.from("profiles").update({role:selectedRole}).eq("user_id",party.user_id);
+    if(profileUpdateError)return reply({error:profileUpdateError.message},400);
+   }
+   return reply({success:true,party_id:partyId,party_roles:roles});
+  }
   if(action==="vendor_add_driver"){
    const token=(req.headers.get("Authorization")??"").replace(/^Bearer\s+/i,"");
    if(!token)return reply({error:"Vendor login required."},401);
@@ -24,7 +49,7 @@ Deno.serve(async(req:Request)=>{
    const {data:vendor}=await admin.from("vendors").select("id,is_active,verification_status").eq("user_id",authData.user.id).maybeSingle();
    if(!vendor||!vendor.is_active||vendor.verification_status!=="approved")return reply({error:"Vendor approval is required before adding drivers."},403);
    vendorId=vendor.id;role="driver";
-  }else if(action!=="self_register"||!["driver","vendor"].includes(role)){return reply({error:"Choose Driver or Vendor registration."},400);}
+  }else if(action!=="self_register"||!["driver","vendor","supplier"].includes(role)){return reply({error:"Choose Driver, Vendor or Supplier registration."},400);}
   const fullName=String(body.full_name??"").trim(),mobile=phoneOf(body.mobile),password=String(body.password??"");
   if(!fullName||password.length<8)return reply({error:"Name and a password of at least 8 characters are required."},400);
   const {data:duplicate}=await admin.from("profiles").select("user_id").eq("mobile",mobile).maybeSingle();
@@ -33,11 +58,12 @@ Deno.serve(async(req:Request)=>{
   if(createError||!created.user)return reply({error:createError?.message??"Could not create account."},400);
   let createdVendorId=vendorId;
   let existingVendorBefore:Record<string,unknown>|null=null;
-  if(role==="vendor"){
-   const {data:existingVendor,error:existingVendorError}=await admin.from("vendors").select("id,user_id,name,business_name,mobile,email,address,is_active,verification_status,notes").eq("mobile",mobile).maybeSingle();
+  if(role==="vendor"||role==="supplier"){
+   const {data:existingVendor,error:existingVendorError}=await admin.from("vendors").select("id,user_id,name,business_name,mobile,email,address,is_active,verification_status,notes,party_roles").eq("mobile",mobile).maybeSingle();
    if(existingVendorError){await admin.auth.admin.deleteUser(created.user.id);return reply({error:existingVendorError.message},400);}
    if(existingVendor?.user_id){await admin.auth.admin.deleteUser(created.user.id);return reply({error:"This vendor mobile number is already linked to a BOWT account."},409);}
-   const vendorValues={user_id:created.user.id,name:fullName,business_name:String(body.business_name??fullName).trim(),mobile,email:body.email?String(body.email).trim():null,address:body.address?String(body.address).trim():null,is_active:false,verification_status:"pending"};
+   const roles=[...new Set([...(existingVendor?.party_roles??[]),role])];
+   const vendorValues={user_id:created.user.id,name:fullName,business_name:String(body.business_name??fullName).trim(),mobile,email:body.email?String(body.email).trim():null,address:body.address?String(body.address).trim():null,is_active:false,verification_status:"pending",party_roles:roles};
    if(existingVendor){
     existingVendorBefore=existingVendor;
     const {data:v,error:ve}=await admin.from("vendors").update(vendorValues).eq("id",existingVendor.id).select("id").single();
@@ -50,7 +76,7 @@ Deno.serve(async(req:Request)=>{
    }
   }
   const {error:profileError}=await admin.from("profiles").insert({user_id:created.user.id,full_name:fullName,mobile,role,vendor_id:createdVendorId,is_active:false,registration_status:"pending",address:body.address??null,driving_license_number:body.driving_license_number??null,driving_license_expiry:body.driving_license_expiry||null,pay_basis:body.pay_basis==="fixed_salary"?"fixed_salary":"booking",monthly_salary:Number(body.monthly_salary??0),daily_allowance:Number(body.daily_allowance??300)});
-  if(profileError){if(role==="vendor"&&createdVendorId){if(existingVendorBefore)await admin.from("vendors").update(existingVendorBefore).eq("id",createdVendorId);else await admin.from("vendors").delete().eq("id",createdVendorId)}await admin.auth.admin.deleteUser(created.user.id);return reply({error:"Profile could not be saved: "+profileError.message},400);}
+  if(profileError){if((role==="vendor"||role==="supplier")&&createdVendorId){if(existingVendorBefore)await admin.from("vendors").update(existingVendorBefore).eq("id",createdVendorId);else {await admin.from("ledger_accounts").delete().eq("party_id",createdVendorId);await admin.from("vendors").delete().eq("id",createdVendorId)}}await admin.auth.admin.deleteUser(created.user.id);return reply({error:"Profile could not be saved: "+profileError.message},400);}
   return reply({success:true,role,registration_status:"pending",message:"Registration submitted. BOWT Admin approval is required before login."},201);
  }catch(e){return reply({error:e instanceof Error?e.message:"Unexpected error."},400);}
 });
