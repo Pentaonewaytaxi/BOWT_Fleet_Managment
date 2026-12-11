@@ -134,7 +134,7 @@ declare
   v_customer_fare numeric; v_supplier_amount numeric; v_vendor_amount numeric;
   v_owner_income numeric; v_commission numeric:=0; v_settlement_party uuid;
   v_direction text:='none'; v_settlement_amount numeric:=0; v_instruction text;
-  v_assigned_vendor_id uuid; v_financial_party uuid; v_status text;
+  v_assigned_vendor_id uuid; v_financial_party uuid; v_status text; v_delta numeric;
   v_trip_days numeric; v_trip_km numeric; v_nights integer:=0; v_round_trip_type text; v_round_trip_estimate numeric:=0;
 begin
   if auth.uid() is null then raise exception 'Authentication required.'; end if;
@@ -153,7 +153,7 @@ begin
       raise exception 'Vendor name and mobile are required.';
     end if;
     insert into public.vendors(name,mobile,party_roles,is_active,verification_status)
-    values(btrim(p_payload->'vendor'->>'name'),'+91'||right(regexp_replace(btrim(p_payload->'vendor'->>'mobile'),'\\D','','g'),10),array['vendor']::text[],true,'approved')
+    values(btrim(p_payload->'vendor'->>'name'),'+91'||right(regexp_replace(btrim(p_payload->'vendor'->>'mobile'),'[^0-9]','','g'),10),array['vendor']::text[],true,'approved')
     on conflict(mobile) do update set name=excluded.name,
       party_roles=(select array_agg(distinct r order by r) from unnest(public.vendors.party_roles||excluded.party_roles) r)
     returning id into v_vendor_id;
@@ -168,7 +168,7 @@ begin
         raise exception 'Supplier name and mobile are required for a market vehicle.';
       end if;
       insert into public.vendors(name,mobile,party_roles,is_active,verification_status)
-      values(btrim(p_payload->'supplier'->>'name'),'+91'||right(regexp_replace(btrim(p_payload->'supplier'->>'mobile'),'\\D','','g'),10),array['supplier']::text[],true,'approved')
+      values(btrim(p_payload->'supplier'->>'name'),'+91'||right(regexp_replace(btrim(p_payload->'supplier'->>'mobile'),'[^0-9]','','g'),10),array['supplier']::text[],true,'approved')
       on conflict(mobile) do update set name=excluded.name,
         party_roles=(select array_agg(distinct r order by r) from unnest(public.vendors.party_roles||excluded.party_roles) r)
       returning id into v_supplier_id;
