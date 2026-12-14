@@ -1,7 +1,7 @@
 (function(){
 window.routeBOWTUser=async function(user){
  const role=user.app_metadata?.role;
- if(role==='admin'){await renderDashboard();window.startBOWTNotifications?.();return}
+ if(role==='admin'){if(window.Capacitor&&typeof window.Capacitor.isNativePlatform==='function'&&window.Capacitor.isNativePlatform())await renderSimpleOpsHome();else await renderDashboard();window.startBOWTNotifications?.();return}
  const profiles=await request('/rest/v1/profiles?select=user_id,role,is_active,registration_status,vendor_id&user_id=eq.'+user.id+'&limit=1');
  const profile=profiles[0];
  if(!profile)throw Error('BOWT profile not found. Contact Admin.');
