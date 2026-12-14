@@ -26,3 +26,6 @@ body.native-ops-mode{background:radial-gradient(ellipse at 80% -15%,#1b3d5a 0,tr
 .native-ops-entry .shell{max-width:760px;padding:12px}.native-ops-entry .topbar{padding:10px 12px;margin-bottom:12px}.native-ops-entry .layout{display:block!important}.native-ops-entry .panel{padding:15px}.native-ops-entry .panelhead{margin-bottom:12px}.native-ops-entry .wizard-progress{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:6px 0 16px}.native-ops-entry .wizard-step-indicator{padding:9px 7px}.native-ops-entry .wizard-step-indicator b{font-size:10px}.native-ops-entry .wizard-page-heading h3{font-size:17px}.native-ops-entry .wizard-controls{position:sticky;bottom:0;background:#0b1928;padding:12px 0 max(12px,env(safe-area-inset-bottom));z-index:4}
 .native-ops-mode .admin-layout .side-menu{display:none!important}
 @media(max-width:520px){.native-ops-mode .ops-shell{padding:14px 13px 28px}.native-ops-mode .ops-welcome h2{font-size:21px}.native-ops-mode .ops-action{padding:15px;min-height:128px}.native-ops-mode .ops-action.primary{min-height:100px}}
+
+.native-ops-mode .admin-layout{grid-template-columns:minmax(0,1fr)!important}
+.native-ops-mode .admin-main{min-width:0}
